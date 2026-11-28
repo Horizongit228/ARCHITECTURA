@@ -26,7 +26,8 @@ public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
     private static final java.util.Set<String> LEGACY_SHAPES = new java.util.HashSet<>();
-    public static TabletItem TABLET;
+    public static final Map<String,FrameItem> FRAMES=new LinkedHashMap<>();
+    public record FrameDefinition(String id,String en,String ru,String model,int[] params){}
     public static PositionedBlock POSITIONED;
     public static BlockEntityType<PositionedEntity> POSITIONED_TYPE;
     public static MultipartCell CELL;
@@ -77,8 +78,16 @@ public final class Architectura implements ModInitializer {
         Registry.register(Registries.ITEM,id("constructor_block"),new BlockItem(CONSTRUCTOR,new Item.Settings()));
         POSITIONED=Registry.register(Registries.BLOCK,id("positioned_block"),new PositionedBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().pistonBehavior(PistonBehavior.BLOCK).solidBlock((state,world,pos)->false).blockVision((state,world,pos)->false).suffocates((state,world,pos)->false)));
         POSITIONED_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("positioned_block"),FabricBlockEntityTypeBuilder.create(PositionedEntity::new,POSITIONED).build());
-        TABLET=Registry.register(Registries.ITEM,id("architect_tablet"),new TabletItem(new Item.Settings().maxCount(1)));
-        TabletNetworking.init();
+        Registry.register(Registries.ITEM,id("architect_tablet"),new Item(new Item.Settings().maxCount(1)));
+        try(var reader=new InputStreamReader(Objects.requireNonNull(Architectura.class.getResourceAsStream("/architectura_frames.json")),StandardCharsets.UTF_8)){
+            for(FrameDefinition d:new Gson().fromJson(reader,FrameDefinition[].class)){
+                var spec=UniversalGeometry.Spec.read(d.params());if(spec==null)throw new IllegalArgumentException(d.id());
+                FRAMES.put(d.id(),Registry.register(Registries.ITEM,id("frame_"+d.id()),new FrameItem(d.id(),spec,new Item.Settings())));
+            }
+        }catch(Exception ex){throw new IllegalStateException("Frame catalog",ex);}
+        FrameMaterials.init();
+        Registry.register(Registries.ITEM_GROUP,id("frames"),FabricItemGroup.builder().displayName(Text.translatable("itemGroup.architectura.frames"))
+            .icon(()->new ItemStack(FRAMES.get("wall"))).entries((context,entries)->FRAMES.values().forEach(entries::add)).build());
         ConstructorNetworking.init();
         UniversalLinks.init();
         BuildingControls.init();
@@ -101,7 +110,7 @@ public final class Architectura implements ModInitializer {
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) entries.add(TABLET);
+
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }

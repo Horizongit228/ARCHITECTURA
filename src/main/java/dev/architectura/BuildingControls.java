@@ -67,7 +67,7 @@ public final class BuildingControls {
             var rotation=packet.reverse()?BlockRotation.COUNTERCLOCKWISE_90:BlockRotation.CLOCKWISE_90;
             var state=world.getBlockState(pos);
             if(world.getBlockEntity(pos) instanceof ConstructorEntity design){
-                if(!p.isCreative())return;
+                if(!p.isCreative()&&!design.isFrame())return;
                 int turns=packet.reverse()?3:1;
                 if(design.spec()!=null){
                     var next=design.spec().rotate(turns*2);

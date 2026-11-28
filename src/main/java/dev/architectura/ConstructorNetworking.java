@@ -35,7 +35,7 @@ public final class ConstructorNetworking {
             if(spec==null||packet.glassColor()<0||packet.glassColor()>4||!player.isCreative()
                 ||player.squaredDistanceTo(p.getX()+.5,p.getY()+.5,p.getZ()+.5)>64
                 ||!world.isChunkLoaded(p)||!player.canModifyAt(world,p))return;
-            if(!(world.getBlockEntity(p) instanceof ConstructorEntity cell))return;
+            if(!(world.getBlockEntity(p) instanceof ConstructorEntity cell)||cell.isFrame())return;
             var material=cell.material();
             if(packet.paint()&&player.getOffHandStack().getItem() instanceof BlockItem item
                 &&item.getBlock()!=Architectura.CONSTRUCTOR&&item.getBlock()!=Architectura.CELL&&item.getBlock()!=Architectura.POSITIONED)
@@ -53,7 +53,7 @@ public final class ConstructorNetworking {
             var player=context.player();var world=player.getServerWorld();var p=packet.pos();
             if(!player.isCreative()||player.squaredDistanceTo(p.getX()+.5,p.getY()+.5,p.getZ()+.5)>64
                 ||!world.isChunkLoaded(p)||!player.canModifyAt(world,p)||!GridGeometry.valid(packet.grid()))return;
-            if(!(world.getBlockEntity(p) instanceof ConstructorEntity cell))return;
+            if(!(world.getBlockEntity(p) instanceof ConstructorEntity cell)||cell.isFrame())return;
             var material=cell.material();
             if(packet.paint()&&player.getOffHandStack().getItem() instanceof BlockItem item
                 &&item.getBlock()!=Architectura.CONSTRUCTOR&&item.getBlock()!=Architectura.CELL&&item.getBlock()!=Architectura.POSITIONED)

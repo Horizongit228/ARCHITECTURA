@@ -312,32 +312,27 @@ en.update({"key.architectura.blueprint_copy":"Mark blueprint corners","key.archi
 ru.update({"key.architectura.blueprint_copy":"Выбрать углы чертежа","key.architectura.blueprint_paste":"Вставить конструкцию","message.architectura.blueprint_first":"Первый угол выбран. Нажми B на втором углу.","message.architectura.blueprint_large":"До 8 блоков по каждой оси и 64 универсальных клеток","message.architectura.blueprint_blocked":"Область занята, не загружена или защищена","message.architectura.blueprint_empty":"Нет универсальных клеток в выборе или буфере","message.architectura.blueprint_copied":"Скопировано клеток: %s","message.architectura.blueprint_pasted":"Вставлено клеток: %s"})
 en.update({"item.architectura.architect_tablet":"Architect's Tablet","screen.architectura.tablet_title":"ARCHITECTURA | Architect's Tablet","screen.architectura.tablet_search":"Search material","screen.architectura.tablet_project":"Project %s / 6","screen.architectura.tablet_save":"Save & build","screen.architectura.form_stair":"Stair","screen.architectura.form_gutter":"Gutter","screen.architectura.form_buttress":"Buttress","screen.architectura.form_lattice":"Lattice","screen.architectura.form_arch_ring":"Arch ring"})
 ru.update({"item.architectura.architect_tablet":"Планшет архитектора","screen.architectura.tablet_title":"ARCHITECTURA | Планшет архитектора","screen.architectura.tablet_search":"Поиск материала","screen.architectura.tablet_project":"Проект %s / 6","screen.architectura.tablet_save":"Сохранить и строить","screen.architectura.form_stair":"Ступень","screen.architectura.form_gutter":"Водосточный жёлоб","screen.architectura.form_buttress":"Контрфорс","screen.architectura.form_lattice":"Решётка","screen.architectura.form_arch_ring":"Сегмент арки"})
-# Hand-authored 32x32 pixel tablet, with graphite case, brass trim and a
-# cyan architectural drawing. No external image dependency.
-def tablet_texture():
-    def chunk(name,data):return struct.pack(">I",len(data))+name+data+struct.pack(">I",zlib.crc32(name+data)&0xffffffff)
-    rows=[]
-    for y in range(32):
-        row=bytearray([0])
-        for x in range(32):
-            color=(0,0,0,0)
-            if 5<=x<=26 and 2<=y<=29 and not (x in (5,26) and y in (2,29)):
-                color=(28,38,48,255)
-                if x in (6,25) or y in (3,28):color=(178,145,90,255)
-                if 8<=x<=23 and 5<=y<=24:
-                    color=(18,49,61,255) if (x+y)%2 else (19,53,64,255)
-                    if x in (8,13,18,23) or y in (5,10,15,20,24):color=(30,76,86,255)
-                    if 10<=x<=21 and 8<=y<=21:
-                        if y==8+abs(x-15) or y==21 or x in (10,21) and y>=13 or x in (14,17) and y>=16:color=(126,224,208,255)
-                if y==26 and x in (14,15,16,17):color=(113,205,185,255)
-            row.extend(color)
-        rows.append(bytes(row))
-    p=root/"assets/architectura/textures/item/architect_tablet.png";p.parent.mkdir(parents=True,exist_ok=True)
-    p.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",32,32,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
-tablet_texture()
-write("assets/architectura/models/item/architect_tablet.json",{"parent":"minecraft:item/generated","textures":{"layer0":"architectura:item/architect_tablet"}})
 en.update({"screen.architectura.tablet_view_0":"View: top","screen.architectura.tablet_view_1":"View: front","screen.architectura.tablet_view_2":"View: side","screen.architectura.tablet_summary":"Geometry | voxels"})
 ru.update({"screen.architectura.tablet_view_0":"Вид сверху","screen.architectura.tablet_view_1":"Вид спереди","screen.architectura.tablet_view_2":"Вид сбоку","screen.architectura.tablet_summary":"Геометрия | воксели"})
+frames=json.loads(pathlib.Path("src/main/resources/architectura_frames.json").read_text(encoding="utf-8"))
+en["itemGroup.architectura.frames"]="ARCHITECTURA | Frames"
+ru["itemGroup.architectura.frames"]="ARCHITECTURA | Каркасы"
+en["itemGroup.architectura.structures"]="ARCHITECTURA | Archive: structures"
+ru["itemGroup.architectura.structures"]="ARCHITECTURA | Архив: конструкции"
+en["itemGroup.architectura.interiors"]="ARCHITECTURA | Archive: interiors"
+ru["itemGroup.architectura.interiors"]="ARCHITECTURA | Архив: интерьер"
+en["item.architectura.architect_tablet"]="Retired tablet (inactive)"
+ru["item.architectura.architect_tablet"]="Устаревший планшет (неактивен)"
+write("assets/architectura/models/item/architect_tablet.json",{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/paper"}})
+for frame in frames:
+    name="frame_"+frame["id"]
+    en["item.architectura."+name]="Frame: "+frame["en"]
+    ru["item.architectura."+name]="Каркас: "+frame["ru"]
+    write("assets/architectura/models/item/"+name+".json",{"parent":"architectura:block/oak_planks_"+frame["model"]})
+    if frame["id"]=="wall":
+        write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":["SSS","S S","SSS"],"key":{"S":{"item":"minecraft:stick"}},"result":{"id":"architectura:"+name,"count":8}})
+    else:
+        write("data/architectura/recipe/"+name+".json",{"type":"minecraft:stonecutting","ingredient":{"item":"architectura:frame_wall"},"result":{"id":"architectura:"+name,"count":1}})
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
 print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks using {len(shared)} shared meshes")

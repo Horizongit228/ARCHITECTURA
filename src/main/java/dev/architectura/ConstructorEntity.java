@@ -20,6 +20,8 @@ public final class ConstructorEntity extends BlockEntity {
     private long[] glass=new long[64];
     private UniversalGeometry.Spec spec;
     private int glassColor;
+    private String frameId="";
+    private boolean painted,paid;
     private List<GridGeometry.Face> glassFaces=List.of();
     private Identifier material=Identifier.ofVanilla("stone");
     private VoxelShape shape=VoxelShapes.fullCube();
@@ -27,6 +29,13 @@ public final class ConstructorEntity extends BlockEntity {
     public ConstructorEntity(BlockPos pos,BlockState state){super(Architectura.CONSTRUCTOR_TYPE,pos,state);}
     public long[] grid(){long[] a=grid.clone();for(int i=0;i<a.length;i++)a[i]|=glass[i];return a;}
     public Identifier material(){return material;}
+    public boolean isFrame(){return !frameId.isEmpty()&&Architectura.FRAMES.containsKey(frameId);}
+    public String frameId(){return frameId;}
+    public boolean painted(){return painted;}
+    public void setFrame(String id){if(Architectura.FRAMES.containsKey(id))frameId=id;}
+    public void paint(Identifier id,boolean consumed){material=id;painted=true;paid=consumed;sync();}
+    public net.minecraft.item.ItemStack materialRefund(){return paid?new net.minecraft.item.ItemStack(materialBlock()):net.minecraft.item.ItemStack.EMPTY;}
+    public net.minecraft.item.ItemStack removePaint(){var refund=materialRefund();painted=false;paid=false;material=Identifier.ofVanilla("oak_planks");sync();return refund;}
     public UniversalGeometry.Spec spec(){return spec;}
     public int glassColor(){return glassColor;}
     public List<GridGeometry.Face> glassFaces(){return glassFaces;}
@@ -77,6 +86,7 @@ public final class ConstructorEntity extends BlockEntity {
     }
     @Override protected void writeNbt(NbtCompound nbt,RegistryWrapper.WrapperLookup lookup){
         super.writeNbt(nbt,lookup);nbt.putLongArray("Grid",grid);nbt.putString("Material",material.toString());
+        if(isFrame()){nbt.putString("FrameId",frameId);nbt.putBoolean("Painted",painted);nbt.putBoolean("PaidMaterial",paid);}
         nbt.putLongArray("Glass",glass);nbt.putInt("GlassColor",glassColor);
         if(spec!=null)nbt.putIntArray("Universal",spec.data());
     }
@@ -86,6 +96,7 @@ public final class ConstructorEntity extends BlockEntity {
         spec=UniversalGeometry.Spec.read(nbt.getIntArray("Universal"));
         glass=g.length==64?g:new long[64];grid=a.length==64?a:GridGeometry.full();
         if(!GridGeometry.valid(grid())){grid=GridGeometry.full();glass=new long[64];spec=null;}
+        frameId=nbt.getString("FrameId");painted=isFrame()&&nbt.getBoolean("Painted");paid=painted&&nbt.getBoolean("PaidMaterial");
         glassColor=Math.max(0,Math.min(4,nbt.getInt("GlassColor")));
         Identifier id=Identifier.tryParse(nbt.getString("Material"));
         material=id!=null&&Registries.BLOCK.containsId(id)?id:Identifier.ofVanilla("stone");rebuild();

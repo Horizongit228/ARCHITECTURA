@@ -36,5 +36,15 @@ public final class ConstructorBlock extends Block implements BlockEntityProvider
     @Override protected void scheduledTick(BlockState state,ServerWorld world,BlockPos pos,Random random){
         if(world.getBlockEntity(pos) instanceof ConstructorEntity cell)cell.refreshLinks();
     }
+    @Override public net.minecraft.item.ItemStack getPickStack(net.minecraft.world.WorldView world,BlockPos pos,BlockState state){
+        return world.getBlockEntity(pos) instanceof ConstructorEntity e&&e.isFrame()?new net.minecraft.item.ItemStack(Architectura.FRAMES.get(e.frameId())):net.minecraft.item.ItemStack.EMPTY;
+    }
+    @Override protected java.util.List<net.minecraft.item.ItemStack> getDroppedStacks(BlockState state,net.minecraft.loot.context.LootContextParameterSet.Builder builder){
+        if(!(builder.getOptional(net.minecraft.loot.context.LootContextParameters.BLOCK_ENTITY) instanceof ConstructorEntity e)||!e.isFrame())return java.util.List.of();
+        var out=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+        out.add(new net.minecraft.item.ItemStack(Architectura.FRAMES.get(e.frameId())));
+        var refund=e.materialRefund();if(!refund.isEmpty())out.add(refund);
+        return out;
+    }
     @Override protected int getOpacity(BlockState state,BlockView world,BlockPos pos){return 0;}
 }
