@@ -20,6 +20,25 @@ public final class ArchitectTool extends Item {
         var player=context.getPlayer();
         BlockState old=world.getBlockState(pos);
         if (player==null) return ActionResult.PASS;
+        if(world.getBlockEntity(pos) instanceof ConstructorEntity design){
+            if(!player.canModifyAt(world,pos)||!player.isCreative())return PrecisionChisel.notice(context,"creative_only");
+            long[] grid=design.grid();var material=design.material();
+            if(brush){
+                if(!(player.getOffHandStack().getItem() instanceof net.minecraft.item.BlockItem item)
+                    ||item.getBlock()==Architectura.CONSTRUCTOR||item.getBlock()==Architectura.CELL)
+                    return PrecisionChisel.notice(context,"choose_material");
+                material=Registries.BLOCK.getId(item.getBlock());
+            }else{
+                int turns=player.isSneaking()?3:1;
+                for(int i=0;i<turns;i++)grid=GridGeometry.rotate(grid);
+            }
+            if(!world.isClient){
+                if(!world.doesNotIntersectEntities(null,ConstructorEntity.collision(grid).offset(pos.getX(),pos.getY(),pos.getZ())))
+                    return PrecisionChisel.notice(context,"constructor_blocked");
+                design.edit(grid,material);
+            }
+            return ActionResult.SUCCESS;
+        }
         if (world.getBlockEntity(pos) instanceof MultipartEntity cell) {
             if (!player.canModifyAt(world,pos)) return ActionResult.FAIL;
             var part=cell.at(PrecisionChisel.local(PrecisionChisel.nudge(context.getHitPos(),context.getSide(),-.0001),pos));

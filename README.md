@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.5.0 — Block Studio
+# ARCHITECTURA 0.5.1 — Diagonal Precision
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.5.1 — Diagonal Precision
+- Separate roof inner/outer corner blocks are legacy: hidden in creative tabs and no recipes, registered for existing saves.
+- Diagonal wall, panel and border never flatten into a cardinal line just because a side neighbor is present. Connect along diagonal cell offsets; click a straight diagonal's end to snap placement to its next diagonal cell when free. Shift disables positional snapping. Both client preview and placement use the same context.
+- Straight diagonal preview uses a rotated wireframe matching the visual panel; actual Minecraft collision remains voxel-based. Junctions still use voxel geometry. A cardinally adjacent diagonal is not a straight diagonal continuation; use a diagonal offset or other forms.
+- Constructor can be rotated with the architect hammer and painted with the material brush in Creative without opening the editor. Painting no longer rebuilds unchanged geometry. Outline-only preview for destructive conversions; more placement permission checks.
+- Added deterministic diagonal direction and endpoint tests. Previous IDs preserved. In-game verification still required.
 
 ## 0.5.0 — Block Studio
 - Universal Constructor Block (creative tab): place it, aim at it and press K. Edit a 16×16×16 grid by layer: left mouse adds, right mouse removes. Fill/clear, copy lower layer, rotate, mirror, undo and session copy/paste. Keep at least one voxel and Apply.

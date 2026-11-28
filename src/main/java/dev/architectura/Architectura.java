@@ -25,13 +25,14 @@ import java.util.Objects;
 public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
+    private static final java.util.Set<String> LEGACY_SHAPES = new java.util.HashSet<>();
     public static Item HAMMER, BRUSH, PRECISION, MICRO, POSITIONER, SCALER;
     public static MultipartCell CELL;
     public static ConstructorBlock CONSTRUCTOR;
     public static BlockEntityType<ConstructorEntity> CONSTRUCTOR_TYPE;
     public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
-    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily) {}
+    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily, boolean legacy) {}
     public record Catalog(Material[] materials, Shape[] shapes) {}
 
     public static Identifier id(String path) { return Identifier.of(ID, path); }
@@ -46,6 +47,7 @@ public final class Architectura implements ModInitializer {
         for (Material material : catalog.materials()) {
             Block base = Registries.BLOCK.get(Identifier.ofVanilla(material.id()));
             for (Shape shape : catalog.shapes()) {
+                if(shape.legacy())LEGACY_SHAPES.add(shape.id());
                 String name = key(material.id(), shape.id());
                 var settings = AbstractBlock.Settings.copy(base).nonOpaque();
                 if (shape.id().startsWith("diagonal_") || shape.id().startsWith("slope_")
@@ -62,13 +64,13 @@ public final class Architectura implements ModInitializer {
                         : shape.joinProfile()!=null ? new AdaptiveJoinBlock(material.id(),shape,settings)
                         : new ArchitecturalBlock(material.id(), shape, settings);
                 Registry.register(Registries.BLOCK, id(name), block);
-                Registry.register(Registries.ITEM, id(name), new BlockItem(block, new Item.Settings()));
+                Registry.register(Registries.ITEM, id(name), new ArchitecturalBlockItem(block, new Item.Settings()));
                 BLOCKS.put(name, block);
             }
         }
         CELL = Registry.register(Registries.BLOCK, id("multipart_cell"), new MultipartCell(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
         CELL_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("multipart_cell"), FabricBlockEntityTypeBuilder.create(MultipartEntity::new, CELL).build());
-        CONSTRUCTOR=Registry.register(Registries.BLOCK,id("constructor_block"),new ConstructorBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
+        CONSTRUCTOR=Registry.register(Registries.BLOCK,id("constructor_block"),new ConstructorBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK).solidBlock((state,world,pos)->false).blockVision((state,world,pos)->false).suffocates((state,world,pos)->false)));
         CONSTRUCTOR_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("constructor_block"),FabricBlockEntityTypeBuilder.create(ConstructorEntity::new,CONSTRUCTOR).build());
         Registry.register(Registries.ITEM,id("constructor_block"),new BlockItem(CONSTRUCTOR,new Item.Settings()));
         ConstructorNetworking.init();
@@ -87,7 +89,7 @@ public final class Architectura implements ModInitializer {
                 .icon(() -> new ItemStack(BLOCKS.get(icon)))
                 .entries((context, entries) -> {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
-                        if (block.shapeId().equals("arch_keystone") || block.shapeId().startsWith("slope_")) continue;
+                        if (LEGACY_SHAPES.contains(block.shapeId())) continue;
                         boolean furniture = switch (block.shapeId()) {
                             case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough", "console_table", "display_shelf", "garden_basin" -> true;
                             default -> false;

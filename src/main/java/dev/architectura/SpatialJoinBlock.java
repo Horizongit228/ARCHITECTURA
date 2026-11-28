@@ -38,6 +38,14 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
     }
     private static int index(Direction d){return switch(d){case EAST->1;case SOUTH->2;case WEST->3;default->0;};}
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){super.appendProperties(builder);builder.add(LINK);}
+    public boolean diagonalFamily(){return family.equals("diagonal");}
+    public boolean straightDiagonal(BlockState state){
+        int mode=state.get(LINK);
+        return diagonalFamily()&&(mode==0||mode==34||mode==35);
+    }
+    public boolean negativeDiagonal(BlockState state){return DiagonalLinks.negative(index(state.get(FACING)),state.get(LINK));}
+    public double diagonalWidth(){return shapeId().equals("diagonal_wall")?4.0/16:2.0/16;}
+    public double diagonalHeight(){return shapeId().equals("diagonal_border")?4.0/16:1;}
     private boolean compatible(BlockState n){return n.getBlock() instanceof SpatialJoinBlock other && family.equals(other.family);}
     @Override public boolean acceptsContinuation(ArchitecturalBlock other){
         return other instanceof SpatialJoinBlock s && family.equals(s.family) || super.acceptsContinuation(other);
@@ -66,18 +74,12 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
         boolean positive=diagonal(world,pos,1,1)||diagonal(world,pos,-1,-1);
         int mode=mask;
         if(family.equals("diagonal")){
-            // Cardinal neighbours share an actual face: always meet there,
-            // even if an incidental diagonal neighbour is also present.
-            if(mask!=0)return state.with(LINK,mask);
+            // A cardinal neighbour is not a continuation of a 45-degree
+            // line. Do not silently flatten the selected diagonal shape.
             int worldMask=0;
             int[][] offsets={{1,-1},{1,1},{-1,1},{-1,-1}};
             for(int i=0;i<4;i++)if(diagonal(world,pos,offsets[i][0],offsets[i][1]))worldMask|=1<<i;
-            int local=((worldMask>>>facing)|(worldMask<<(4-facing)))&15;
-            if(local==0)return state.with(LINK,0);
-            if((local&5)==local)return state.with(LINK,34);
-            if((local&10)==local)return state.with(LINK,35);
-            int[] junctions={3,6,9,12,15,7,11,13,14};
-            for(int i=0;i<junctions.length;i++)if(local==junctions[i])return state.with(LINK,38+i);
+            return state.with(LINK,DiagonalLinks.mode(worldMask,facing));
         }
         if(mask==0 && (neg||positive)){
             boolean usePositive=positive&&!neg || positive&&neg&&(facing%2==1);
@@ -107,7 +109,21 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
         return state.with(LINK,mode);
     }
     @Override public BlockState getPlacementState(ItemPlacementContext context){
-        return refresh(super.getPlacementState(context),context.getWorld(),context.getBlockPos());
+        var state=super.getPlacementState(context);
+        if(diagonalFamily()&&context.getPlayer()!=null&&!context.getPlayer().isSneaking()){
+            // Copy the actual diagonal axis, including its link state,
+            // rather than just its facing value.
+            BlockPos p=context.getBlockPos();
+            for(int dx:new int[]{-1,1})for(int dz:new int[]{-1,1}){
+                BlockState n=context.getWorld().getBlockState(p.add(dx,0,dz));
+                if(n.getBlock() instanceof SpatialJoinBlock other&&other.straightDiagonal(n)
+                    &&other.negativeDiagonal(n)==(dx!=dz)){
+                    state=state.with(FACING,other.negativeDiagonal(n)?Direction.NORTH:Direction.EAST);
+                    return refresh(state,context.getWorld(),p);
+                }
+            }
+        }
+        return refresh(state,context.getWorld(),context.getBlockPos());
     }
     @Override protected BlockState getStateForNeighborUpdate(BlockState state,Direction direction,BlockState neighbor,WorldAccess world,BlockPos pos,BlockPos neighborPos){
         return refresh(state,world,pos);

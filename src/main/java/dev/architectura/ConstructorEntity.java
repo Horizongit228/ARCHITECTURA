@@ -37,7 +37,8 @@ public final class ConstructorEntity extends BlockEntity {
     private void rebuild(){shape=collision(grid);faces=GridGeometry.faces(grid);}
     public void edit(long[] next,Identifier texture){
         if(!GridGeometry.valid(next))return;
-        grid=next.clone();material=texture;rebuild();markDirty();
+        if(!java.util.Arrays.equals(grid,next)){grid=next.clone();rebuild();}
+        material=texture;markDirty();
         if(world instanceof ServerWorld server){
             server.getChunkManager().markForUpdate(pos);
             server.updateNeighbors(pos,getCachedState().getBlock());

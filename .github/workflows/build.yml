@@ -26,8 +26,9 @@ jobs:
       - name: Constructor mesh and collision tests
         run: |
           mkdir -p /tmp/architectura-tests
-          javac -d /tmp/architectura-tests src/main/java/dev/architectura/GridGeometry.java scripts/GridGeometryTest.java
+          javac -d /tmp/architectura-tests src/main/java/dev/architectura/GridGeometry.java scripts/GridGeometryTest.java src/main/java/dev/architectura/DiagonalLinks.java scripts/DiagonalLinksTest.java
           java -cp /tmp/architectura-tests GridGeometryTest
+          java -cp /tmp/architectura-tests DiagonalLinksTest
       - name: Build remapped mod
         run: gradle build --no-daemon --stacktrace
       - name: Verify packaged resources
@@ -71,14 +72,14 @@ jobs:
                           data=resolve_model(f'assets/architectura/models/block/{n}.json')
                           assert data['elements'][0]['rotation']==s['smooth']['rotation'], n
                           assert all(0<=u<=16 for e in data['elements'] for face in e['faces'].values() for u in face['uv']), n
-              for p in ['dev/architectura/ConstructorEntity.class','dev/architectura/client/ConstructorScreen.class','dev/architectura/client/PlacementPreview.class','assets/architectura/models/item/constructor_block.json','dev/architectura/PartEditing.class','dev/architectura/WindowJoinBlock.class','assets/architectura/textures/block/clear_glass.png','architectura_joins.json','dev/architectura/AdaptiveJoinBlock.class','dev/architectura/RoofJoinBlock.class','dev/architectura/TransformTool.class','assets/architectura/models/item/micro_chisel.json','assets/architectura/models/item/positioner.json','assets/architectura/models/item/scaler.json','dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
+              for p in ['dev/architectura/ArchitecturalBlockItem.class','dev/architectura/DiagonalLinks.class','dev/architectura/ConstructorEntity.class','dev/architectura/client/ConstructorScreen.class','dev/architectura/client/PlacementPreview.class','assets/architectura/models/item/constructor_block.json','dev/architectura/PartEditing.class','dev/architectura/WindowJoinBlock.class','assets/architectura/textures/block/clear_glass.png','architectura_joins.json','dev/architectura/AdaptiveJoinBlock.class','dev/architectura/RoofJoinBlock.class','dev/architectura/TransformTool.class','assets/architectura/models/item/micro_chisel.json','assets/architectura/models/item/positioner.json','assets/architectura/models/item/scaler.json','dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
                   assert p in names, p
           print('Verified',jar,'JAR bytes:',jar.stat().st_size)
           print('Shared geometry files:',sum(p.startswith('assets/architectura/models/block/shared/') for p in names))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.5.0-fabric-1.21.1
+          name: ARCHITECTURA-0.5.1-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
