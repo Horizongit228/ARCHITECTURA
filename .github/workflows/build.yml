@@ -44,6 +44,12 @@ jobs:
                       for variant in states.values():
                           model=variant['model'].split(':',1)[1]
                           assert f'assets/architectura/models/{model}.json' in names, model
+                      if s.get('joinProfile') in ('spatial','roof') or s['id'].startswith(('diagonal_','slope_')):
+                          for model in {v['model'].split(':',1)[1] for v in states.values()}:
+                              mesh=json.loads(z.read(f'assets/architectura/models/{model}.json'))
+                              assert mesh.get('ambientocclusion') is False, model
+                              assert all(e.get('shade') is False for e in mesh['elements']), model
+                              assert all('cullface' not in face for e in mesh['elements'] for face in e['faces'].values()), model
                       if 'smooth' in s:
                           data=json.loads(z.read(f'assets/architectura/models/block/{n}.json'))
                           assert data['elements'][0]['rotation']==s['smooth']['rotation'], n
@@ -54,7 +60,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.4.0-fabric-1.21.1
+          name: ARCHITECTURA-0.4.1-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

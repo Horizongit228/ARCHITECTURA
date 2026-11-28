@@ -40,6 +40,24 @@ public class ArchitecturalBlock extends Block {
             shapes.put(direction,result);
         }
     }
+    // Rotated/non-axis-aligned surfaces must not be treated as opaque
+    // full cubes by the light engine or ambient-occlusion sampler.
+    private boolean usesPartialLighting() {
+        return shapeId.startsWith("diagonal_") || shapeId.startsWith("slope_")
+                || this instanceof SpatialJoinBlock || this instanceof RoofJoinBlock;
+    }
+    @Override protected float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+        return usesPartialLighting() ? 1.0f : super.getAmbientOcclusionLightLevel(state,world,pos);
+    }
+    @Override protected int getOpacity(BlockState state, BlockView world, BlockPos pos) {
+        return usesPartialLighting() ? 0 : super.getOpacity(state,world,pos);
+    }
+    @Override protected boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+        return usesPartialLighting() || super.isTransparent(state,world,pos);
+    }
+    @Override protected VoxelShape getCullingShape(BlockState state, BlockView world, BlockPos pos) {
+        return usesPartialLighting() ? VoxelShapes.empty() : super.getCullingShape(state,world,pos);
+    }
     public String material() { return material; }
     public String shapeId() { return shapeId; }
     public VoxelShape localShape(Direction facing) { return shapes.get(facing); }

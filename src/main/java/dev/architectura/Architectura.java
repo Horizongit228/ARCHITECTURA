@@ -46,6 +46,12 @@ public final class Architectura implements ModInitializer {
             for (Shape shape : catalog.shapes()) {
                 String name = key(material.id(), shape.id());
                 var settings = AbstractBlock.Settings.copy(base).nonOpaque();
+                if (shape.id().startsWith("diagonal_") || shape.id().startsWith("slope_")
+                        || "spatial".equals(shape.joinProfile()) || "roof".equals(shape.joinProfile())) {
+                    settings.solidBlock((state,world,pos)->false)
+                            .blockVision((state,world,pos)->false)
+                            .suffocates((state,world,pos)->false);
+                }
                 ArchitecturalBlock block = shape.connectionWidth() > 0
                         ? new ConnectedWallBlock(material.id(), shape, settings)
                         : "spatial".equals(shape.joinProfile()) ? new SpatialJoinBlock(material.id(),shape,settings)

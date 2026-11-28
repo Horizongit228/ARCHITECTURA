@@ -52,6 +52,13 @@ def smooth_model(material,s):
     data["ambientocclusion"]=False
     data["elements"]=[e]
     return data
+def partial_light(data):
+    # Disable cube-based directional darkening on non-cubic meshes.
+    # This preserves actual world sky/block light; it is not emissive.
+    data["ambientocclusion"]=False
+    data["elements"]=[{**e,"shade":False,"faces":{d:{k:v for k,v in face.items() if k!="cullface"} for d,face in e["faces"].items()}} for e in data["elements"]]
+    return data
+
 def spatial_model(material,s,mode,boxes):
     data=model_data(material,boxes)
     family=s.get("spatialFamily")
@@ -66,7 +73,7 @@ def spatial_model(material,s,mode,boxes):
         data["elements"]=[{"from":[8-length/2,y0,8-width/2],"to":[8+length/2,y1,8+width/2],
             "rotation":{"origin":[8,8,8],"axis":"y","angle":-45 if mode==35 else 45,"rescale":False},
             "shade":False,"faces":{d:{"texture":"#all","uv":[0,0,16,16]} for d in faces}}]
-    return data
+    return partial_light(data)
 join_data={s["id"]:variants_for(s) for s in catalog["shapes"] if s.get("joinProfile")}
 write("architectura_joins.json",join_data)
 for m in catalog["materials"]:
@@ -103,6 +110,8 @@ for m in catalog["materials"]:
                 suffix="" if variant==default else "_auto_"+variant
                 suffixes[variant]=signatures[signature]=suffix
                 data=spatial_model(m,s,int(variant),boxes) if profile=="spatial" else smooth_model(m,s) if variant==default and "smooth" in s else model_data(m,boxes)
+                if profile=="roof" or s["id"].startswith(("diagonal_","slope_")):
+                    data=partial_light(data)
                 write("assets/architectura/models/block/"+n+suffix+".json",data)
             for turn,f in enumerate(DIRECTIONS):
                 if profile=="roof":
