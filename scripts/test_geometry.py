@@ -32,7 +32,7 @@ print("Geometry regression checks passed:",len(shapes),"forms")
 
 for sid in ("railing","double_railing","beam","beam_thick","diagonal_beam","diagonal_brace"):
     variants=variants_for(shapes[sid])
-    assert len(variants)==38
+    assert len(variants)==47
     # A rise from west to east reaches both endpoints and has a positive
     # height gradient. Verify both diagonal plan orientations.
     ramp=occupied(variants["18"])
@@ -60,3 +60,21 @@ for sid in ("slope_45","slope_reverse","slope_22","slope_22_reverse"):
     length=e["to"][2]-e["from"][2]
     assert abs(length*math.cos(math.radians(e["rotation"]["angle"]))-16)<1e-7
 print("Glazing and slope geometry regression checks passed")
+
+from join_geometry import DIAGONAL_JUNCTIONS, gutter_boxes
+for mask in (3,6,9,12,7,11,13,14,15):
+    cells=occupied(gutter_boxes(mask))
+    assert (8,0,8) in cells and (8,2,8) not in cells,(mask,"closed channel")
+    for bit,axis,val in ((1,2,0),(2,0,15),(4,2,15),(8,0,0)):
+        if mask&bit:
+            edge={(p[0 if axis==2 else 2],p[1]) for p in cells if p[axis]==val}
+            expected={(w,y) for w in range(4,12) for y in range(2)}
+            expected|={(w,y) for w in (4,5,10,11) for y in range(2,5)}
+            assert edge==expected,(mask,bit,edge^expected)
+for sid in ("diagonal_wall","diagonal_panel","diagonal_border"):
+    variants=variants_for(shapes[sid])
+    for i,mask in enumerate(DIAGONAL_JUNCTIONS):
+        cells=occupied(variants[str(38+i)])
+        for j,(x,z) in enumerate(((15,0),(15,15),(0,15),(0,0))):
+            assert ((x,0,z) in cells)==bool(mask&(1<<j)),(sid,mask,j)
+print("Gutter and diagonal junction regression checks passed")

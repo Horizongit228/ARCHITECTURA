@@ -251,6 +251,14 @@ for name,tex,pattern,keys,english,russian in [
     ru["item.architectura."+name]=russian
     write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/"+tex}})
     write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":{k:{"item":"minecraft:"+v} for k,v in keys.items()},"result":{"id":"architectura:"+name,"count":1}})
+en["message.architectura.edit_architecture"]="Aim at an architectural block, or hold one in your offhand"
+ru["message.architectura.edit_architecture"]="Наведи на архитектурный блок или возьми его во вторую руку"
+en["message.architectura.edit_first"]="First shrink an architectural block with an empty-offhand chisel or Shift + scaler"
+ru["message.architectura.edit_first"]="Сначала уменьши блок резцом с пустой второй рукой или Shift + масштабатором"
+en["message.architectura.part_size_limit"]="The part is already at its size limit"
+ru["message.architectura.part_size_limit"]="Достигнут предел размера детали"
+en["message.architectura.part_material"]="Hold an architectural block in your offhand"
+ru["message.architectura.part_material"]="Возьми архитектурный блок во вторую руку"
 en["message.architectura.transform"]="Position: %s, %s, %s | Size: %s/16"
 ru["message.architectura.transform"]="Положение: %s, %s, %s | Размер: %s/16"
 write("assets/architectura/lang/en_us.json",en)

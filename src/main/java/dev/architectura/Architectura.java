@@ -81,7 +81,7 @@ public final class Architectura implements ModInitializer {
                 .icon(() -> new ItemStack(BLOCKS.get(icon)))
                 .entries((context, entries) -> {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
-                        if (block.shapeId().equals("arch_keystone")) continue;
+                        if (block.shapeId().equals("arch_keystone") || block.shapeId().startsWith("slope_")) continue;
                         boolean furniture = switch (block.shapeId()) {
                             case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough" -> true;
                             default -> false;

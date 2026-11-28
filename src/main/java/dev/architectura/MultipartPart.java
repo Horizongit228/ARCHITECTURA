@@ -13,7 +13,7 @@ import net.minecraft.util.shape.VoxelShapes;
 public record MultipartPart(String id, int x, int y, int z, int size, Direction facing) {
     public ArchitecturalBlock block() { return Architectura.BLOCKS.get(id); }
     public boolean valid() {
-        return block()!=null && !(block() instanceof ConnectedWallBlock) && (size==1 || size==2 || size==4 || size==8 || size==16)
+        return block()!=null && (size==1 || size==2 || size==4 || size==8 || size==16)
             && x>=0 && y>=0 && z>=0 && x+size<=16 && y+size<=16 && z+size<=16
             && facing.getAxis().isHorizontal();
     }
@@ -32,14 +32,14 @@ public record MultipartPart(String id, int x, int y, int z, int size, Direction 
         return result;
     }
     public boolean contains(Vec3d v) {
-        return v.x*16>=x && v.x*16<x+size && v.y*16>=y && v.y*16<y+size && v.z*16>=z && v.z*16<z+size;
+        return v.x*16>=x-0.002 && v.x*16<=x+size+0.002 && v.y*16>=y-0.002 && v.y*16<=y+size+0.002 && v.z*16>=z-0.002 && v.z*16<=z+size+0.002;
     }
     public MultipartPart shifted(Direction direction) {
         return new MultipartPart(id,x+direction.getOffsetX(),y+direction.getOffsetY(),z+direction.getOffsetZ(),size,facing);
     }
     public MultipartPart resized(boolean smaller) {
         int next=smaller?Math.max(1,size/2):Math.min(16,size*2);
-        return new MultipartPart(id,x,y,z,next,facing);
+        return new MultipartPart(id,Math.min(x,16-next),Math.min(y,16-next),Math.min(z,16-next),next,facing);
     }
     public MultipartPart turned(boolean reverse) {
         return new MultipartPart(id,x,y,z,size,reverse?facing.rotateYCounterclockwise():facing.rotateYClockwise());

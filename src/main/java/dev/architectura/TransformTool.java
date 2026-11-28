@@ -18,13 +18,17 @@ public final class TransformTool extends Item {
         var pos=context.getBlockPos();
         var player=context.getPlayer();
         if(player==null||context.getHand()!=Hand.MAIN_HAND) return ActionResult.PASS;
-        if(!(world.getBlockEntity(pos) instanceof MultipartEntity cell)) return ActionResult.PASS;
+        if(!(world.getBlockEntity(pos) instanceof MultipartEntity cell)) {
+            if(resize && player.isSneaking())return PartEditing.convert(context,8);
+            return PrecisionChisel.notice(context,"edit_first");
+        }
         if(!player.canModifyAt(world,pos))return ActionResult.FAIL;
         var hit=PrecisionChisel.nudge(context.getHitPos(),context.getSide(),-.00001);
         var part=cell.at(PrecisionChisel.local(hit,pos));
-        if(part==null)return ActionResult.PASS;
+        if(part==null)return PrecisionChisel.notice(context,"edit_first");
         boolean reverse=player.isSneaking();
         var next=resize?part.resized(reverse):part.shifted(reverse?context.getSide().getOpposite():context.getSide());
+        if(next.equals(part))return PrecisionChisel.notice(context,"part_size_limit");
         if(!next.valid())return PrecisionChisel.notice(context,"part_occupied");
         if(!world.isClient) {
             if(!world.doesNotIntersectEntities(null,next.shape().offset(pos.getX(),pos.getY(),pos.getZ()))||!cell.replace(part,next))

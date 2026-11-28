@@ -97,6 +97,7 @@ public final class ConnectedWallBlock extends ArchitecturalBlock {
         for (Direction d : DIRECTIONS) result = result.with(property(mirror.apply(d)),state.get(property(d)));
         return result;
     }
+    @Override public VoxelShape localShape(Direction facing) { return facing.getAxis()==Direction.Axis.X ? isolatedNS : isolatedEW; }
     private VoxelShape shape(BlockState state) {
         int mask=0;
         for (int i=0;i<4;i++) if (state.get(CONNECTIONS[i])) mask |= 1<<i;

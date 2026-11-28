@@ -55,7 +55,8 @@ public final class RoofJoinBlock extends ArchitecturalBlock {
         }
         return state.with(CORNER,StairShape.STRAIGHT);
     }
-    @Override public BlockState getPlacementState(ItemPlacementContext c){return refresh(super.getPlacementState(c),c.getWorld(),c.getBlockPos());}
+    @Override public BlockState getPlacementState(ItemPlacementContext c){var facing=c.getHorizontalPlayerFacing().getOpposite();
+        return refresh(getDefaultState().with(FACING,facing),c.getWorld(),c.getBlockPos());}
     @Override protected BlockState getStateForNeighborUpdate(BlockState state,Direction direction,BlockState neighbor,WorldAccess world,BlockPos pos,BlockPos neighborPos){
         return direction.getAxis().isHorizontal()?refresh(state,world,pos):super.getStateForNeighborUpdate(state,direction,neighbor,world,pos,neighborPos);
     }

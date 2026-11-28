@@ -21,7 +21,7 @@ import java.util.Map;
 
 /** Bounded spatial link states; refreshes nearby diagonals and height transitions. */
 public final class SpatialJoinBlock extends ArchitecturalBlock {
-    public static final IntProperty LINK=IntProperty.of("link",0,37);
+    public static final IntProperty LINK=IntProperty.of("link",0,46);
     private static final Direction[] DIR={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
     private static final Map<String,VoxelShape[][]> CACHE=new HashMap<>();
     private final String family;
@@ -31,8 +31,8 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
         family=definition.spatialFamily();
         setDefaultState(getDefaultState().with(LINK,0));
         geometry=CACHE.computeIfAbsent(definition.id(),id->{
-            var out=new VoxelShape[4][38];
-            for(int t=0;t<4;t++)for(int m=0;m<38;m++)out[t][m]=JoinGeometry.shape(id,Integer.toString(m),t);
+            var out=new VoxelShape[4][47];
+            for(int t=0;t<4;t++)for(int m=0;m<47;m++)out[t][m]=JoinGeometry.shape(id,Integer.toString(m),t);
             return out;
         });
     }
@@ -65,7 +65,21 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
         boolean neg=diagonal(world,pos,1,-1)||diagonal(world,pos,-1,1);
         boolean positive=diagonal(world,pos,1,1)||diagonal(world,pos,-1,-1);
         int mode=mask;
-        if((family.equals("diagonal") || mask==0) && (neg||positive)){
+        if(family.equals("diagonal")){
+            // Cardinal neighbours share an actual face: always meet there,
+            // even if an incidental diagonal neighbour is also present.
+            if(mask!=0)return state.with(LINK,mask);
+            int worldMask=0;
+            int[][] offsets={{1,-1},{1,1},{-1,1},{-1,-1}};
+            for(int i=0;i<4;i++)if(diagonal(world,pos,offsets[i][0],offsets[i][1]))worldMask|=1<<i;
+            int local=((worldMask>>>facing)|(worldMask<<(4-facing)))&15;
+            if(local==0)return state.with(LINK,0);
+            if((local&5)==local)return state.with(LINK,34);
+            if((local&10)==local)return state.with(LINK,35);
+            int[] junctions={3,6,9,12,15,7,11,13,14};
+            for(int i=0;i<junctions.length;i++)if(local==junctions[i])return state.with(LINK,38+i);
+        }
+        if(mask==0 && (neg||positive)){
             boolean usePositive=positive&&!neg || positive&&neg&&(facing%2==1);
             if(facing%2==1)usePositive=!usePositive;
             mode=usePositive?35:34;

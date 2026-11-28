@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.4.2
+# ARCHITECTURA 0.4.3 — Construction Fixes
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.4.3
+- Chisels with an empty offhand convert an existing architectural block into an editable miniature. With a block in the offhand they place a new part in an adjacent reserved slot, not inside the selected part. Shift + scaler also converts a regular architectural block to half size. Positioner/scaler operate on the resulting parts; failed moves display a message.
+- Gutter corners and branches use a dedicated open-channel geometry. Roof placement respects the player's facing so perpendicular stepped roofs can form corners.
+- Diagonal wall/panel/border links prioritize face-neighbour joins over incidental diagonal neighbours. Diagonal V and multi-arm junctions have dedicated geometry; isolated and straight diagonal panels stay smooth. Junctions use voxel approximations. Mixed diagonal/cardinal branches are not fully supported.
+- Smooth roof panels removed from recipes and creative tabs; old IDs remain registered for existing saves.
+- In-game testing still required. Back up saves before installing.
 
 ## 0.4.2
 - Shared vanilla model parents and compact generated JSON. Material variants reference the same geometry; all registered block identifiers and tools retained.

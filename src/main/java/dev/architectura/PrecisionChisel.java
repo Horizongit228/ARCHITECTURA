@@ -22,18 +22,39 @@ public final class PrecisionChisel extends Item {
         if(!c.getWorld().isClient && c.getPlayer()!=null)c.getPlayer().sendMessage(Text.translatable("message.architectura."+key),true);
         return ActionResult.SUCCESS;
     }
-    private static int snap(double v,int size) { return Math.max(0,Math.min(16-size,(int)Math.floor(v*16/size)*size)); }
+    static int snap(double v,int size) { return Math.max(0,Math.min(16-size,(int)Math.floor(v*16/size)*size)); }
     static Vec3d local(Vec3d hit,BlockPos p) { return hit.subtract(p.getX(),p.getY(),p.getZ()); }
     static Vec3d nudge(Vec3d hit,Direction d,double epsilon) { return hit.add(d.getOffsetX()*epsilon,d.getOffsetY()*epsilon,d.getOffsetZ()*epsilon); }
     @Override public ActionResult useOnBlock(ItemUsageContext c) {
         var player=c.getPlayer();World world=c.getWorld();
         if(player==null || c.getHand()!=Hand.MAIN_HAND) return ActionResult.PASS;
         var input=player.getOffHandStack();
-        if(!(input.getItem() instanceof BlockItem bi) || !(bi.getBlock() instanceof ArchitecturalBlock block) || block instanceof ConnectedWallBlock)
+        int size=fine?(player.isSneaking()?1:2):(player.isSneaking()?4:8);
+        if(input.isEmpty())return PartEditing.convert(c,size);
+        if(!(input.getItem() instanceof BlockItem bi) || !(bi.getBlock() instanceof ArchitecturalBlock block) )
             return notice(c,"part_material");
         BlockPos clicked=c.getBlockPos();
         Direction side=c.getSide();
         Vec3d hit=nudge(c.getHitPos(),side,.0001);
+        // A ray hits the actual geometry, which may be well inside its
+        // reserved slot. Place outside the selected slot instead.
+        MultipartPart previous=null;
+        if(world.getBlockEntity(clicked) instanceof MultipartEntity cell){
+            previous=cell.at(local(nudge(c.getHitPos(),side,-.0001),clicked));
+            if(previous!=null){
+                Vec3d v=local(hit,clicked);
+                double x=v.x,y=v.y,z=v.z;
+                switch(side){
+                    case EAST -> x=(previous.x()+previous.size())/16.0+.0001;
+                    case WEST -> x=previous.x()/16.0-.0001;
+                    case UP -> y=(previous.y()+previous.size())/16.0+.0001;
+                    case DOWN -> y=previous.y()/16.0-.0001;
+                    case SOUTH -> z=(previous.z()+previous.size())/16.0+.0001;
+                    case NORTH -> z=previous.z()/16.0-.0001;
+                }
+                hit=new Vec3d(clicked.getX()+x,clicked.getY()+y,clicked.getZ()+z);
+            }
+        }
         BlockPos pos=BlockPos.ofFloored(hit);
         // Only modify the clicked cell or its immediate face neighbor.
         if(!pos.equals(clicked) && !pos.equals(clicked.offset(side))) pos=clicked.offset(side);
@@ -43,19 +64,15 @@ public final class PrecisionChisel extends Item {
         if(!player.canModifyAt(world,pos) || !player.canModifyAt(world,clicked))return ActionResult.FAIL;
         boolean existing=world.getBlockState(pos).isOf(Architectura.CELL);
         if(!existing && !world.getBlockState(pos).isAir())return notice(c,"part_occupied");
-        int size=fine?(player.isSneaking()?1:2):(player.isSneaking()?4:8);
         var local=local(hit,pos);
         Direction facing=block.placementFacing(world,pos,side,player.getHorizontalFacing().getOpposite(),false);
-        if(world.getBlockEntity(clicked) instanceof MultipartEntity neighbor) {
-            var previous=neighbor.at(local(nudge(c.getHitPos(),side,-.0001),clicked));
-            if(previous!=null && block.acceptsContinuation(previous.block()))facing=previous.facing();
-        }
+        if(previous!=null && block.acceptsContinuation(previous.block()))facing=previous.facing();
         String id=Registries.BLOCK.getId(block).getPath();
         var part=new MultipartPart(id,snap(local.x,size),snap(local.y,size),snap(local.z,size),size,facing);
         if(!part.valid())return ActionResult.FAIL;
+        if(world.isClient)return ActionResult.SUCCESS;
         if(existing && (!(world.getBlockEntity(pos) instanceof MultipartEntity e) || !e.canAdd(part)))return notice(c,"part_occupied");
         if(!world.doesNotIntersectEntities(null,part.shape().offset(pos.getX(),pos.getY(),pos.getZ())))return notice(c,"part_occupied");
-        if(world.isClient)return ActionResult.SUCCESS;
         if(!existing && !world.setBlockState(pos,Architectura.CELL.getDefaultState(),Block.NOTIFY_ALL))return ActionResult.FAIL;
         if(!(world.getBlockEntity(pos) instanceof MultipartEntity e) || !e.add(part)) {
             if(!existing)world.removeBlock(pos,false);

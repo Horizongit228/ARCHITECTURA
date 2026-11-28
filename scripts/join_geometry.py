@@ -88,9 +88,35 @@ def surface_elements(boxes):
     assert result
     return result
 
+def gutter_boxes(mask):
+    base=[[0,0,4,16,2,12],[0,2,4,16,5,6],[0,2,10,16,5,12]]
+    if mask in (0,2,8,10):return base
+    if mask in (1,4,5):return [rotate(b,1) for b in base]
+    # The entire connected footprint has a flat bottom. Wall voxels are
+    # only along exposed edges, never across open ports.
+    footprint={(x,z) for x in range(4,12) for z in range(4,12)}
+    arms=[[8,0,4,16,1,12],[8,0,4,16,1,12]]
+    for d in range(4):
+        if mask&(1<<d):
+            a,_,c,A,_,C=rotate(arms[0],d-1)
+            footprint.update((x,z) for x in range(a,A) for z in range(c,C))
+    def outside(x,z):
+        if 0<=x<16 and 0<=z<16:return (x,z) not in footprint
+        # Continue an open port outside the cell, with its normal width.
+        if x<0:return not(mask&8 and 4<=z<12)
+        if x>=16:return not(mask&2 and 4<=z<12)
+        if z<0:return not(mask&1 and 4<=x<12)
+        return not(mask&4 and 4<=x<12)
+    cells={(x,y,z) for x,z in footprint for y in range(2)}
+    for x,z in footprint:
+        if any(outside(x+dx,z+dz) for dx,dz in ((1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2))):
+            cells.update((x,y,z) for y in range(2,5))
+    return list(volume_boxes(cells))
+
 def line_boxes(shape,mask):
     base=shape["boxes"]
     sid=shape["id"]
+    if sid=="gutter":return gutter_boxes(mask)
     # A single connection chooses an axis, not a corner. Preserve the
     # original full-length cross section at both ends of a straight run.
     if mask in (0,2,8,10):return base
@@ -204,7 +230,23 @@ def roof_boxes(shape,kind):
                 joined.update((x,y,z) for y in pick)
     return list(volume_boxes(joined)) if joined else base
 
-SPATIAL_COUNT=38
+SPATIAL_COUNT=47
+DIAGONAL_JUNCTIONS=(3,6,9,12,15,7,11,13,14)
+
+def diagonal_junction(shape,mask):
+    # Local NE, SE, SW, NW. Each arm reaches its corner; a shared
+    # center joins all arms without overlapping rendered faces.
+    width=shape.get("diagonalWidth",4)
+    radius=max(1,width//2)
+    y0=min(b[1] for b in shape["boxes"]);y1=max(b[4] for b in shape["boxes"])
+    cells=set()
+    for x in range(16):
+        for z in range(16):
+            if any(mask&(1<<i) and (x>=8 if i in (0,1) else x<=8) and (z>=8 if i in (1,2) else z<=8)
+                   and abs((x+z-15) if i in (0,2) else (x-z))<=radius for i in range(4)):
+                cells.update((x,y,z) for y in range(y0,y1))
+    cells.update((x,y,z) for x in range(8-radius,8+radius) for y in range(y0,y1) for z in range(8-radius,8+radius))
+    return list(volume_boxes(cells))
 
 def diagonal_band(width,y0,y1,positive=False):
     radius=max(1,width//2)
@@ -217,6 +259,8 @@ def diagonal_band(width,y0,y1,positive=False):
 def spatial_boxes(shape,mode):
     family=shape["spatialFamily"]
     sid=shape["id"]
+    if mode>=38:
+        return diagonal_junction(shape,DIAGONAL_JUNCTIONS[mode-38]) if family=="diagonal" else shape["boxes"]
     if mode==0:
         if shape.get("slopeDefault"):
             return spatial_boxes(shape,18)
