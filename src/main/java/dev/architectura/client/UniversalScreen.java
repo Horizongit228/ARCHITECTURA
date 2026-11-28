@@ -35,7 +35,7 @@ final class UniversalScreen extends Screen{
     private UniversalGeometry.Mesh mesh;
     private boolean paint=true;
     private int color;
-    private int left,top,panel;
+    private int left,top,panel,rowHeight=20;
     private ButtonWidget kind,angle,align,style,auto,glass,texture,apply;
     private SliderWidget w,h,d;
     UniversalScreen(ConstructorEntity cell){
@@ -60,7 +60,7 @@ final class UniversalScreen extends Screen{
     }
     private Text t(String k){return Text.translatable("screen.architectura."+k);}
     private ButtonWidget button(Text label,int x,int y,int width,Runnable action){
-        return addDrawableChild(ButtonWidget.builder(label,b->action.run()).dimensions(x,y,width,18).build());
+        return addDrawableChild(ButtonWidget.builder(label,b->action.run()).dimensions(x,y,width,rowHeight-2).build());
     }
     private void rebuild(){
         mesh=original==null?UniversalGeometry.base(spec):UniversalGeometry.build(spec,UniversalLinks.neighbors(original.getWorld(),original.getPos()));
@@ -80,7 +80,7 @@ final class UniversalScreen extends Screen{
         spec=new UniversalGeometry.Spec(spec.kind(),width,height,depth,a,l,s,join);rebuild();
     }
     private SliderWidget slider(String key,int v,int x,int y,java.util.function.IntConsumer update){
-        return addDrawableChild(new SliderWidget(x,y,panel,18,Text.empty(),(v-1)/15.0){
+        return addDrawableChild(new SliderWidget(x,y,panel,rowHeight-2,Text.empty(),(v-1)/15.0){
             @Override protected void updateMessage(){setMessage(Text.translatable("screen.architectura."+key,1+(int)Math.round(value*15)));}
             @Override protected void applyValue(){update.accept(1+(int)Math.round(value*15));updateMessage();}
         });
@@ -103,29 +103,29 @@ final class UniversalScreen extends Screen{
         }catch(NumberFormatException ignored){}
     }
     @Override protected void init(){
-        panel=Math.min(182,Math.max(106,width/2-18));left=Math.max(4,(width-panel*2-12)/2);top=29;
+        panel=Math.min(182,Math.max(106,width/2-18));left=Math.max(4,(width-panel*2-12)/2);top=29;rowHeight=Math.max(14,Math.min(20,(height-top-28)/7));
         kind=button(t("form_"+UniversalGeometry.KINDS[spec.kind()]),left,top,panel,()->{
             int next=Math.floorMod(spec.kind()+(Screen.hasShiftDown()?-1:1),UniversalGeometry.KINDS.length);
             spec=UniversalGeometry.Spec.preset(next);clearChildren();init();
         });
-        w=slider("studio_width",spec.width(),left,top+20,v->replace(v,spec.height(),spec.depth(),spec.angle(),spec.align(),spec.style(),spec.auto()));
-        h=slider("studio_height",spec.height(),left,top+40,v->replace(spec.width(),v,spec.depth(),spec.angle(),spec.align(),spec.style(),spec.auto()));
-        d=slider("studio_depth",spec.depth(),left,top+60,v->replace(spec.width(),spec.height(),v,spec.angle(),spec.align(),spec.style(),spec.auto()));
+        w=slider("studio_width",spec.width(),left,top+1*rowHeight,v->replace(v,spec.height(),spec.depth(),spec.angle(),spec.align(),spec.style(),spec.auto()));
+        h=slider("studio_height",spec.height(),left,top+2*rowHeight,v->replace(spec.width(),v,spec.depth(),spec.angle(),spec.align(),spec.style(),spec.auto()));
+        d=slider("studio_depth",spec.depth(),left,top+3*rowHeight,v->replace(spec.width(),spec.height(),v,spec.angle(),spec.align(),spec.style(),spec.auto()));
         int half=(panel-2)/2;
-        angle=button(Text.empty(),left,top+80,half,()->replace(spec.width(),spec.height(),spec.depth(),Math.floorMod(spec.angle()+(Screen.hasShiftDown()?-1:1),8),spec.align(),spec.style(),spec.auto()));
-        style=button(Text.empty(),left+half+2,top+80,panel-half-2,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),spec.align(),(spec.style()+1)%5,spec.auto()));
-        align=button(Text.empty(),left,top+100,panel,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),(spec.align()+1)%7,spec.style(),spec.auto()));
-        auto=button(Text.empty(),left,top+120,panel,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),spec.align(),spec.style(),!spec.auto()));
+        angle=button(Text.empty(),left,top+4*rowHeight,half,()->replace(spec.width(),spec.height(),spec.depth(),Math.floorMod(spec.angle()+(Screen.hasShiftDown()?-1:1),8),spec.align(),spec.style(),spec.auto()));
+        style=button(Text.empty(),left+half+2,top+4*rowHeight,panel-half-2,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),spec.align(),(spec.style()+1)%5,spec.auto()));
+        align=button(Text.empty(),left,top+5*rowHeight,panel,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),(spec.align()+1)%7,spec.style(),spec.auto()));
+        auto=button(Text.empty(),left,top+6*rowHeight,panel,()->replace(spec.width(),spec.height(),spec.depth(),spec.angle(),spec.align(),spec.style(),!spec.auto()));
         int r=left+panel+12;
-        if(tablet==null)texture=button(Text.empty(),r,top+80,panel,()->{paint=!paint;rebuild();});
+        if(tablet==null)texture=button(Text.empty(),r,top+4*rowHeight,panel,()->{paint=!paint;rebuild();});
         else{
-            search=addDrawableChild(new TextFieldWidget(textRenderer,r,top+62,panel,17,t("tablet_search")));
+            search=addDrawableChild(new TextFieldWidget(textRenderer,r,top+3*rowHeight+2,panel,rowHeight-3,t("tablet_search")));
             search.setMaxLength(80);search.setText(filter);search.setChangedListener(v->{filter=v;nextMaterial(1);});
-            materialButton=button(Text.empty(),r,top+82,panel,()->nextMaterial(Screen.hasShiftDown()?-1:1));
+            materialButton=button(Text.empty(),r,top+4*rowHeight+2,panel,()->nextMaterial(Screen.hasShiftDown()?-1:1));
         }
-        glass=button(Text.empty(),r,top+100,panel,()->{color=(color+1)%5;rebuild();});
-        button(t("studio_export"),r,top+120,half,this::copy);
-        button(t("studio_import"),r+half+2,top+120,panel-half-2,this::paste);
+        glass=button(Text.empty(),r,top+5*rowHeight,panel,()->{color=(color+1)%5;rebuild();});
+        button(t("studio_export"),r,top+6*rowHeight,half,this::copy);
+        button(t("studio_import"),r+half+2,top+6*rowHeight,panel-half-2,this::paste);
         if(tablet==null)button(t("studio_voxels"),left,height-24,panel,()->{if(client!=null)client.setScreen(new ConstructorScreen(original));});
         else projectButton=button(Text.empty(),left,height-24,panel,()->{
             saveDraft();if(ClientPlayNetworking.canSend(TabletNetworking.Save.ID))ClientPlayNetworking.send(new TabletNetworking.Save(project,spec.data(),material,color));project=Math.floorMod(project+(Screen.hasShiftDown()?-1:1),TabletDesign.SLOTS);var d=projects[project];spec=d.spec();material=d.material();color=d.glass();clearChildren();init();
@@ -162,14 +162,14 @@ final class UniversalScreen extends Screen{
         c.fill(left-6,5,left+panel*2+18,height-4,0xff384956);c.fill(left-4,7,left+panel*2+16,height-6,0xff101b26);
         c.fill(left-2,9,left+panel*2+14,24,0xff203747);
         c.drawCenteredTextWithShadow(textRenderer,title,width/2,12,0xff8ce6d8);
-        int r=left+panel+12,step=Math.max(1,Math.min(3,(panel-8)/48));
+        int r=left+panel+12,step=Math.max(1,Math.min(Math.min(3,(panel-8)/48),(3*rowHeight-10)/16));
         for(int view=0;view<3;view++)projection(c,r+view*(16*step+3),top+10,step,view);
         if(tablet==null){var block=original.materialBlock();
             if(paint&&client!=null&&client.player!=null&&client.player.getOffHandStack().getItem() instanceof BlockItem i)block=i.getBlock();
-            c.drawItem(new ItemStack(block),r,top+63);
-            c.drawTextWithShadow(textRenderer,Text.literal(GridGeometry.count(mesh.all())+" / 4096"),r+20,top+65,0xffd9c5a5);
+            c.drawItem(new ItemStack(block),r,top+3*rowHeight+3);
+            c.drawTextWithShadow(textRenderer,Text.literal(GridGeometry.count(mesh.all())+" / 4096"),r+20,top+3*rowHeight+5,0xffd9c5a5);
         }else{
-            c.drawItem(new ItemStack(Registries.BLOCK.get(material)),r+panel-18,top+44);
+            c.drawItem(new ItemStack(Registries.BLOCK.get(material)),r+panel-18,top+2*rowHeight);
         }
         apply.active=(tablet==null?ClientPlayNetworking.canSend(ConstructorNetworking.Preset.ID):ClientPlayNetworking.canSend(TabletNetworking.Save.ID));
         super.render(c,mx,my,delta);

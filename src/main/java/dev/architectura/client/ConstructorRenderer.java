@@ -24,15 +24,15 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
             for(GridGeometry.Face face:entity.glassFaces())if(!coveredGlass(entity,face))draw(face,matrices.peek(),translucent,pane,light,overlay);
         }
     }
-    public static void renderMesh(dev.architectura.UniversalGeometry.Mesh mesh,net.minecraft.block.Block material,int color,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
+    public static void renderMesh(java.util.List<GridGeometry.Face> solidFaces,java.util.List<GridGeometry.Face> glassFaces,net.minecraft.block.Block material,int color,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
         Sprite sprite=MinecraftClient.getInstance().getBlockRenderManager().getModel(material.getDefaultState()).getParticleSprite();
         var out=consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(sprite.getAtlasId()));
-        for(var face:GridGeometry.faces(mesh.solid()))draw(face,matrices.peek(),out,sprite,light,overlay);
-        if(GridGeometry.count(mesh.glass())>0){
+        for(var face:solidFaces)draw(face,matrices.peek(),out,sprite,light,overlay);
+        if(!glassFaces.isEmpty()){
             var block=new net.minecraft.block.Block[]{net.minecraft.block.Blocks.GLASS,net.minecraft.block.Blocks.BLUE_STAINED_GLASS,net.minecraft.block.Blocks.RED_STAINED_GLASS,net.minecraft.block.Blocks.GREEN_STAINED_GLASS,net.minecraft.block.Blocks.YELLOW_STAINED_GLASS}[color];
             var pane=MinecraftClient.getInstance().getBlockRenderManager().getModel(block.getDefaultState()).getParticleSprite();
             var glass=consumers.getBuffer(RenderLayer.getEntityTranslucent(pane.getAtlasId()));
-            for(var face:GridGeometry.faces(mesh.glass()))draw(face,matrices.peek(),glass,pane,light,overlay);
+            for(var face:glassFaces)draw(face,matrices.peek(),glass,pane,light,overlay);
         }
     }
     private static boolean coveredGlass(ConstructorEntity entity,GridGeometry.Face face){
