@@ -1,6 +1,12 @@
-# ARCHITECTURA 0.6.1 — Architect's Tablet
+# ARCHITECTURA 0.6.2 — Studio UI
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.6.2 — Studio UI
+- Override the vanilla background pass in both custom editors so it cannot blur already drawn panels, titles, item icons or previews.
+- Compact graphite and teal custom controls, grouped rows, large selectable top/front/side projection, visible geometry count and search placeholder. Correct single-pixel projection cells.
+- Searching filters the material list without changing the saved material until selected. Irrelevant depth/style/glass controls are disabled. The world-placement and saved project formats are unchanged.
+- UI rendering has not yet been visually verified in a Minecraft client.
 
 ## 0.6.1 — Architect's Tablet
 - The Creative catalog now offers the Architect's Tablet instead of the constructor block. The old block and item IDs remain for compatibility. K, right-click in air, or Shift+right-click while holding the tablet opens the portable studio. Save & build sets the active project; right-click an available face to place a universal block. R rotates the design 45 degrees; P changes its alignment. G cycles placement preview modes. Ctrl+K while targeting an existing constructor opens its old parameter editor; Shift+K without tablet opens the voxel editor.

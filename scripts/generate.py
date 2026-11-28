@@ -336,6 +336,8 @@ def tablet_texture():
     p.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",32,32,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
 tablet_texture()
 write("assets/architectura/models/item/architect_tablet.json",{"parent":"minecraft:item/generated","textures":{"layer0":"architectura:item/architect_tablet"}})
+en.update({"screen.architectura.tablet_view_0":"View: top","screen.architectura.tablet_view_1":"View: front","screen.architectura.tablet_view_2":"View: side","screen.architectura.tablet_summary":"Geometry | voxels"})
+ru.update({"screen.architectura.tablet_view_0":"Вид сверху","screen.architectura.tablet_view_1":"Вид спереди","screen.architectura.tablet_view_2":"Вид сбоку","screen.architectura.tablet_summary":"Геометрия | воксели"})
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
 print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks using {len(shared)} shared meshes")

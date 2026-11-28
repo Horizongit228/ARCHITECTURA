@@ -85,7 +85,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.6.1-fabric-1.21.1
+          name: ARCHITECTURA-0.6.2-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

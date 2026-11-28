@@ -64,6 +64,7 @@ final class ConstructorScreen extends Screen{
         return edit(x,y,button)||super.mouseDragged(x,y,button,dx,dy);
     }
     @Override public boolean shouldPause(){return false;}
+    @Override public void renderBackground(DrawContext c,int mouseX,int mouseY,float delta){}
     @Override public void render(DrawContext c,int mx,int my,float delta){
         c.fill(0,0,width,height,0xee151b23);
         c.drawCenteredTextWithShadow(textRenderer,title,width/2,8,0xffe6c898);
