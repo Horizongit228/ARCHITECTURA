@@ -90,10 +90,26 @@ def line_boxes(shape,mask):
     if sid=="bench":
         # Seat and back form a continuous L/T, with a central leg and no
         # duplicated legs at cell boundaries.
-        boxes=[[2,7,2,14,10,14],[6,0,6,10,7,10]]
+        boxes=[[1,7,1,15,10,15],[6,0,6,10,7,10]]
         for d in range(4):
-            if mask&(1<<d):
-                boxes.extend(rotate(b,d-1) for b in [[8,7,1,16,10,15],[8,10,1,16,16,3]])
+            if not mask&(1<<d):continue
+            boxes.append(rotate([8,7,1,16,10,15],d-1))
+            # Choose which side of the seat receives the back. At an L,
+            # point both backrests toward the same corner so they actually
+            # intersect. Keep the usual north-side back for EW runs.
+            if d in (1,3):
+                back_north=bool(mask&1) or not bool(mask&4)
+                rail=[8,10,1 if back_north else 13,16,16,3 if back_north else 15]
+                if d==3:rail=[0,rail[1],rail[2],8,rail[4],rail[5]]
+                boxes.append(rail)
+            else:
+                back_east=bool(mask&2) or not bool(mask&8)
+                rail=[13 if back_east else 1,10,0 if d==0 else 8,15 if back_east else 3,16,8 if d==0 else 16]
+                boxes.append(rail)
+        # Bridge the two perpendicular backrest runs across the hub.
+        for horizontal,vertical,x,z in [(1,0,13,1),(3,0,1,1),(1,2,13,13),(3,2,1,13)]:
+            if mask==(1<<horizontal)|(1<<vertical):
+                boxes.append([x,10,z,x+2,16,z+2])
         return boxes
     # Extrude each original cross-section from the center to the selected
     # cell edges. Edge-mounted pieces use the same local side on each arm.

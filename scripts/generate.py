@@ -76,19 +76,26 @@ for m in catalog["materials"]:
             variants={}
             geo=join_data[s["id"]]
             default="straight" if profile=="roof" else "0"
+            suffixes={}
+            signatures={}
             for variant,boxes in geo.items():
+                signature=("smooth",) if variant==default and "smooth" in s else tuple(tuple(b) for b in boxes)
+                if signature in signatures:
+                    suffixes[variant]=signatures[signature]
+                    continue
                 suffix="" if variant==default else "_auto_"+variant
+                suffixes[variant]=signatures[signature]=suffix
                 data=smooth_model(m,s) if variant==default and "smooth" in s else model_data(m,boxes)
                 write("assets/architectura/models/block/"+n+suffix+".json",data)
             for turn,f in enumerate(DIRECTIONS):
                 if profile=="roof":
                     for variant in ROOF_KINDS:
-                        suffix="" if variant==default else "_auto_"+variant
+                        suffix=suffixes[variant]
                         variants["facing="+f+",shape="+variant]={"model":model+suffix,**({"y":turn*90} if turn else {})}
                 else:
                     for mask in range(16):
                         local=((mask>>turn)|(mask<<(4-turn)))&15
-                        suffix="" if local==0 else "_auto_"+str(local)
+                        suffix=suffixes[str(local)]
                         key="facing="+f+","+",".join(d+"="+str(bool(mask & (1<<i))).lower() for i,d in enumerate(DIRECTIONS))
                         variants[key]={"model":model+suffix,**({"y":turn*90} if turn else {})}
         else:
