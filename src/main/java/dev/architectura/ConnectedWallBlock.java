@@ -101,6 +101,8 @@ public final class ConnectedWallBlock extends ArchitecturalBlock {
         int mask=0;
         for (int i=0;i<4;i++) if (state.get(CONNECTIONS[i])) mask |= 1<<i;
         if (mask==0) return state.get(FACING).getAxis()==Direction.Axis.X ? isolatedNS : isolatedEW;
+        if (mask==1 || mask==4 || mask==5) return isolatedNS;
+        if (mask==2 || mask==8 || mask==10) return isolatedEW;
         return connectedShapes[mask];
     }
     @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {

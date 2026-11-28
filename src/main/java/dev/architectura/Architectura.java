@@ -71,7 +71,7 @@ public final class Architectura implements ModInitializer {
                 .entries((context, entries) -> {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
                         boolean furniture = switch (block.shapeId()) {
-                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter" -> true;
+                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat" -> true;
                             default -> false;
                         };
                         if (furniture == interior) entries.add(block);

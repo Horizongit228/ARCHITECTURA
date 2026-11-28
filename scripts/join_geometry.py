@@ -63,78 +63,75 @@ def surface_elements(boxes):
 
 def line_boxes(shape,mask):
     base=shape["boxes"]
-    if mask==0 or mask==10:return base
-    if mask==5:return [rotate(b,1) for b in base]
-    # One straight continuation keeps the original free end. A perpendicular
-    # continuation turns toward the existing facing instead of adding a T.
-    if mask in (2,8):return base
-    if mask in (1,4):mask|=2
     sid=shape["id"]
-    # A centered cross-section is shared by the arms. Preserve vertical
-    # features via an explicit central post for frame-like forms.
-    boxes=[]
-    if sid in ("railing","lattice","window_frame","cross_window"):
-        profiles={
-          "railing":([[0,12,6,16,15,10]], [7,0,7,9,12,9], [[12,0,7,14,12,9]]),
-          "lattice":([[0,3,7,16,5,9],[0,11,7,16,13,9]], [7,0,7,9,16,9], [[12,0,7,14,16,9]]),
-          "window_frame":([[0,0,6,16,2,10],[0,14,6,16,16,10]], [7,0,6,9,16,10], [[14,0,6,16,16,10]]),
-          "cross_window":([[0,0,6,16,2,10],[0,7,6,16,9,10],[0,14,6,16,16,10]], [7,0,6,9,16,10], [[14,0,6,16,16,10]])
-        }
+    # A single connection chooses an axis, not a corner. Preserve the
+    # original full-length cross section at both ends of a straight run.
+    if mask in (0,2,8,10):return base
+    if mask in (1,4,5):return [rotate(b,1) for b in base]
+    if sid=="bench":
+        # Seats meet at cell faces; backrests must run along the outside
+        # edge, never turn into the middle of the seat.
+        boxes=[[1,7,1,15,10,15],[6,0,6,10,7,10]]
+        for d in range(4):
+            if mask&(1<<d):
+                boxes.append(rotate([8,7,1,16,10,15],d-1))
+        if mask in (3,6,9,12):
+            # For NE, for example, the outside back is south and west.
+            # Extend each back from its boundary all the way to the
+            # outside corner, with matching endpoints.
+            if mask==3:boxes.extend([[1,10,13,16,16,15],[1,10,0,3,16,13]])
+            if mask==6:boxes.extend([[1,10,1,16,16,3],[1,10,3,3,16,16]])
+            if mask==9:boxes.extend([[0,10,13,15,16,15],[13,10,0,15,16,13]])
+            if mask==12:boxes.extend([[0,10,1,15,16,3],[13,10,3,15,16,16]])
+        else:
+            # At T/cross junctions keep an unobstructed central seat.
+            for d in range(4):
+                if mask&(1<<d):boxes.append(rotate([12,10,1,16,16,3],d-1))
+        return boxes
+    profiles={
+      "railing":([[0,12,6,16,15,10]], [7,0,7,9,12,9], [[12,0,7,14,12,9]]),
+      "lattice":([[0,3,7,16,5,9],[0,11,7,16,13,9]], [7,0,7,9,16,9], [[12,0,7,14,16,9]]),
+      "window_frame":([[0,0,6,16,2,10],[0,14,6,16,16,10]], [7,0,7,9,16,9], [[14,0,6,16,16,10]]),
+      "cross_window":([[0,0,6,16,2,10],[0,7,6,16,9,10],[0,14,6,16,16,10]], [7,0,7,9,16,9], [[14,0,6,16,16,10]])
+    }
+    if sid in profiles:
         rails,post,extra=profiles[sid]
         boxes=[post]
+        for b in rails:
+            a=min(b[2],16-b[5]); B=16-a
+            boxes.append([a,b[1],a,B,b[4],B])
         for d in range(4):
             if mask&(1<<d):
                 boxes.extend(rotate([8,b[1],b[2],16,b[4],b[5]],d-1) for b in rails)
                 boxes.extend(rotate(b,d-1) for b in extra)
         return boxes
-    if sid=="bench":
-        # Seat and back form a continuous L/T, with a central leg and no
-        # duplicated legs at cell boundaries.
-        boxes=[[1,7,1,15,10,15],[6,0,6,10,7,10]]
-        for d in range(4):
-            if not mask&(1<<d):continue
-            boxes.append(rotate([8,7,1,16,10,15],d-1))
-            # Choose which side of the seat receives the back. At an L,
-            # point both backrests toward the same corner so they actually
-            # intersect. Keep the usual north-side back for EW runs.
-            if d in (1,3):
-                back_north=bool(mask&1) or not bool(mask&4)
-                rail=[8,10,1 if back_north else 13,16,16,3 if back_north else 15]
-                if d==3:rail=[0,rail[1],rail[2],8,rail[4],rail[5]]
-                boxes.append(rail)
-            else:
-                back_east=bool(mask&2) or not bool(mask&8)
-                rail=[13 if back_east else 1,10,0 if d==0 else 8,15 if back_east else 3,16,8 if d==0 else 16]
-                boxes.append(rail)
-        # Bridge the two perpendicular backrest runs across the hub.
-        for horizontal,vertical,x,z in [(1,0,13,1),(3,0,1,1),(1,2,13,13),(3,2,1,13)]:
-            if mask==(1<<horizontal)|(1<<vertical):
-                boxes.append([x,10,z,x+2,16,z+2])
-        return boxes
-    # Extrude each original cross-section from the center to the selected
-    # cell edges. Edge-mounted pieces use the same local side on each arm.
+    # Offset mouldings need an actual elbow rather than a disconnected
+    # centered stub. Extend each full-length cross-section to its turn.
+    boxes=[]
     for d in range(4):
         if mask&(1<<d):
             for b in base:
-                a=max(8,b[0])
-                if a<b[3]:boxes.append(rotate([a,b[1],b[2],b[3],b[4],b[5]],d-1))
-            # If the profile ends short of the center or edge, extend its
-            # representative horizontal section so it actually joins.
-            for b in base:
-                if b[0]==0 and b[3]==16:
-                    boxes.append(rotate([8,b[1],b[2],16,b[4],b[5]],d-1))
-    # Central hub for offset profiles so perpendicular arms meet.
+                if b[3]>8:boxes.append(rotate([max(8,b[0]),b[1],b[2],b[3],b[4],b[5]],d-1))
     for b in base:
         if b[0]==0 and b[3]==16:
-            width=b[5]-b[2]
-            a=max(0,8-width//2);B=min(16,a+width)
-            boxes.append([a,b[1],a,B,b[4],B])
-            # Connect offset arm to hub, only in the corner cell.
+            lo=min(8,b[2]);hi=max(8,b[5])
             for d in range(4):
                 if mask&(1<<d):
-                    lo=min(a,b[2]);hi=max(B,b[5])
-                    boxes.append(rotate([8,b[1],lo,min(16,8+max(2,width)),b[4],hi],d-1))
+                    boxes.append(rotate([lo,b[1],b[2],max(8,hi),b[4],b[5]],d-1))
+            boxes.append([lo,b[1],lo,hi,b[4],hi])
     return boxes or base
+
+def diagonal_boxes(shape,mask):
+    # Corner-to-corner diagonal band, clipped to the block cell. Cardinal
+    # neighbours explicitly request a straight or corner wall instead.
+    if mask==0:return shape["boxes"]
+    width=shape["diagonalWidth"]
+    a=8-width//2; b=8+width//2
+    if mask in (2,8,10):return [[0,0,a,16,16,b]]
+    if mask in (1,4,5):return [[a,0,0,b,16,16]]
+    out=[[a,0,a,b,16,b]]
+    arms=[[a,0,0,b,16,a],[b,0,a,16,16,b],[a,0,b,b,16,16],[0,0,a,a,16,b]]
+    return out+[arm for i,arm in enumerate(arms) if mask&(1<<i)]
 
 def surface_boxes(shape,mask):
     base=shape["boxes"]
@@ -185,7 +182,7 @@ def variants_for(shape):
     profile=shape.get("joinProfile")
     if profile=="roof":
         return {k:roof_boxes(shape,k) for k in ROOF_KINDS}
-    if profile in ("line","surface"):
-        fn=line_boxes if profile=="line" else surface_boxes
+    if profile in ("line","surface","diagonal"):
+        fn={"line":line_boxes,"surface":surface_boxes,"diagonal":diagonal_boxes}[profile]
         return {str(mask):list(volume_boxes(occupied(fn(shape,mask)))) for mask in range(16)}
     return {}

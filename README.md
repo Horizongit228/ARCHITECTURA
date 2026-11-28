@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.3.1 — Universal Connections
+# ARCHITECTURA 0.3.2 — Seamless Lines
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.3.2: Seamless Lines
+- 76 forms × 32 materials = 2432 architectural blocks.
+- Single-neighbour and opposite-neighbour runs keep a straight full-length profile. True perpendicular junctions create corners. Frame hubs and bench outside backrests corrected.
+- Diagonal walls/panels reach both diagonal corners with clipped voxel bands; matching diagonal neighbours guide placement. Cardinal neighbours produce straight or junction geometry. Diagonal wall surfaces are now stepped at 1/16-block resolution to avoid protrusion and corner gaps. Diagonal adjacency does not fill intermediate empty cells.
+- New arch center, wide center, flat crown, Gothic center and springer, plus additional beams, rails, mouldings, furniture and bridge parts.
+- Geometry regression tests in CI. Existing IDs retained. Refresh old blocks with the hammer or replace them. In-game verification still required.
 
 ## 0.3.1: Universal Connections
 - 34 additional forms have generated join states across 32 materials. Frames, railings, lattice, benches, shelves, trim, beams and roofs update when matching neighboring forms are placed or removed.

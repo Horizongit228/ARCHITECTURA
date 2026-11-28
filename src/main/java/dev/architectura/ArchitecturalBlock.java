@@ -49,11 +49,22 @@ public class ArchitecturalBlock extends Block {
     public boolean faceMounted() { return switch(shapeId) { case "wall_cladding", "pilaster", "skirting", "shutter", "vertical_slab" -> true; default -> false; }; }
     public Direction placementFacing(BlockView world, BlockPos pos, Direction side, Direction fallback, boolean manual) {
         if (manual) return fallback;
-        if (faceMounted() && side.getAxis().isHorizontal()) return side.getOpposite();
+
         if (side.getAxis().isHorizontal()) {
             BlockState clicked=world.getBlockState(pos.offset(side.getOpposite()));
             if (clicked.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) return clicked.get(FACING);
         }
+        if (shapeId.startsWith("diagonal_")) {
+            for (int dx : new int[]{-1,1}) for (int dz : new int[]{-1,1}) {
+                BlockState neighbor=world.getBlockState(pos.add(dx,0,dz));
+                if (neighbor.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) {
+                    Direction facing=neighbor.get(FACING);
+                    boolean negativeSlope=facing.getAxis()==Direction.Axis.Z;
+                    if ((dx!=dz)==negativeSlope) return facing;
+                }
+            }
+        }
+        if (faceMounted() && side.getAxis().isHorizontal()) return side.getOpposite();
         for (Direction d : new Direction[]{fallback, fallback.rotateYClockwise(), fallback.getOpposite(), fallback.rotateYCounterclockwise()}) {
             BlockState neighbor=world.getBlockState(pos.offset(d));
             if (neighbor.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) return neighbor.get(FACING);

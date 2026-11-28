@@ -32,6 +32,8 @@ def wall_boxes(width, height, mask, facing):
     a,b=8-width//2,8+width//2
     if mask==0:
         return [[a,0,0,b,height,16]] if facing in ("east","west") else [[0,0,a,16,height,b]]
+    if mask in (1,4,5):return [[a,0,0,b,height,16]]
+    if mask in (2,8,10):return [[0,0,a,16,height,b]]
     center=[[a,0,a,b,height,b]]
     arms=[[a,0,0,b,height,a],[b,0,a,16,height,b],[a,0,b,b,height,16],[0,0,a,a,height,b]]
     return center+[arm for i,arm in enumerate(arms) if mask & (1<<i)]

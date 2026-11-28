@@ -21,6 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
+      - name: Geometry regression tests
+        run: python3 scripts/test_geometry.py
       - name: Build remapped mod
         run: gradle build --no-daemon --stacktrace
       - name: Verify packaged resources
@@ -52,7 +54,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.3.1-fabric-1.21.1
+          name: ARCHITECTURA-0.3.2-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
