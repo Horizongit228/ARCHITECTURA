@@ -18,7 +18,9 @@ public final class UniversalPlacement {
         List<Change> changes=new ArrayList<>();
         for(var n:neighbors){
             var q=pos.add(n.dx(),n.dy(),n.dz());
-            if(!(world.getBlockEntity(q) instanceof ConstructorEntity e)||e.spec()==null)continue;
+            if(n.fixed()!=null||!(world.getBlockEntity(q) instanceof ConstructorEntity e)||e.spec()==null)continue;
+            var old=world.getBlockEntity(pos) instanceof ConstructorEntity existing?existing.spec():null;
+            if(!UniversalGeometry.connects(spec,n)&&(old==null||!UniversalGeometry.connects(old,n)))continue;
             var links=new ArrayList<>(UniversalLinks.neighbors(world,q));
             links.removeIf(l->l.dx()==-n.dx()&&l.dy()==-n.dy()&&l.dz()==-n.dz());
             if(spec!=null)links.add(new UniversalGeometry.Neighbor(-n.dx(),-n.dy(),-n.dz(),spec));

@@ -25,7 +25,14 @@ public final class UniversalGeometry {
     public record Mesh(long[] solid,long[] glass){
         public long[] all(){long[] a=solid.clone();for(int i=0;i<a.length;i++)a[i]|=glass[i];return a;}
     }
-    public record Neighbor(int dx,int dy,int dz,Spec spec){}
+    public record Boundary(long a,long b,long c,long d){
+        public static Boundary read(long[] bits){return new Boundary(bits[0],bits[1],bits[2],bits[3]);}
+        public boolean get(int u,int y){int i=u+16*y;long word=switch(i>>>6){case 0->a;case 1->b;case 2->c;default->d;};return (word&(1L<<(i&63)))!=0;}
+        public boolean empty(){return (a|b|c|d)==0;}
+    }
+    public record Neighbor(int dx,int dy,int dz,Spec spec,Boundary fixed){
+        public Neighbor(int dx,int dy,int dz,Spec spec){this(dx,dy,dz,spec,null);}
+    }
     private record Offset(int x,int y,int z){}
     private static double sq(double x){return x*x;}
     private static boolean between(double a,double b,double v){return v>=a-1e-8&&v<b-1e-8;}
@@ -134,14 +141,24 @@ public final class UniversalGeometry {
         for(var b:boxes){x=Math.min(x,b.x());z=Math.min(z,b.z());X=Math.max(X,b.X());Z=Math.max(Z,b.Z());}
         return new double[]{(x+X)/2.0,(z+Z)/2.0};
     }
+    public static boolean connects(Spec s,Neighbor n){
+        if(n.fixed==null)return connects(s,n.spec,n.dx,n.dy,n.dz);
+        return s.auto&&n.dy==0&&Math.abs(n.dx)+Math.abs(n.dz)==1&&family(s.kind)==family(n.spec.kind)&&family(s.kind)!=0&&s.align<5&&!n.fixed.empty();
+    }
     private static double width(Spec s){return s.kind==GUTTER?Math.max(3,s.width):s.width;}
-    private record Port(double x,double z,double width,double height,int dx,int dz,boolean connected){}
+    private record Port(double x,double z,double width,double height,int dx,int dz,boolean connected,Boundary fixed){}
     private static Port port(Spec s,Neighbor n,double[] c){
         double[] nc=center(n.spec);double ex,ez;
         if(n.dx!=0&&n.dz!=0){ex=n.dx>0?16:0;ez=n.dz>0?16:0;}
         else if(n.dx!=0){ex=n.dx>0?16:0;ez=(c[1]+nc[1])/2;}
         else{ex=(c[0]+nc[0])/2;ez=n.dz>0?16:0;}
-        return new Port(ex,ez,(width(s)+width(n.spec))/2,(s.height+n.spec.height)/2.0,n.dx,n.dz,true);
+        if(n.fixed!=null){
+            int min=16,max=0,minY=16,maxY=0;
+            for(int y=0;y<16;y++)for(int u=0;u<16;u++)if(n.fixed.get(u,y)){min=Math.min(min,u);max=Math.max(max,u+1);minY=Math.min(minY,y);maxY=Math.max(maxY,y+1);}
+            if(n.dx!=0)ez=(min+max)/2.0;else ex=(min+max)/2.0;
+            return new Port(ex,ez,max-min,s.kind==BEAM?maxY-minY:maxY,n.dx,n.dz,true,n.fixed);
+        }
+        return new Port(ex,ez,(width(s)+width(n.spec))/2,(s.height+n.spec.height)/2.0,n.dx,n.dz,true,null);
     }
     private static Port tail(Spec s,double[] c,Port connected){
         double rad=s.angle*Math.PI/4,dx=Math.cos(rad),dz=Math.sin(rad);
@@ -152,11 +169,11 @@ public final class UniversalGeometry {
         if(dx>1e-8)t=Math.min(t,(16-c[0])/dx);if(dx< -1e-8)t=Math.min(t,c[0]/-dx);
         if(dz>1e-8)t=Math.min(t,(16-c[1])/dz);if(dz< -1e-8)t=Math.min(t,c[1]/-dz);
         if(t<1e-8||t>=1000)return null;
-        return new Port(c[0]+dx*t,c[1]+dz*t,width(s),s.height,0,0,false);
+        return new Port(c[0]+dx*t,c[1]+dz*t,width(s),s.height,0,0,false,null);
     }
     public static Mesh build(Spec s,List<Neighbor> neighbors){
         if(!s.valid())throw new IllegalArgumentException("Invalid preset");
-        List<Neighbor> links=new ArrayList<>();for(var n:neighbors)if(connects(s,n.spec,n.dx,n.dy,n.dz))links.add(n);
+        List<Neighbor> links=new ArrayList<>();for(var n:neighbors)if(connects(s,n))links.add(n);
         if(links.isEmpty())return base(s);
         if(s.kind==WINDOW)return window(s,links);
         if(s.kind==COLUMN)return column(s,links);
@@ -167,7 +184,7 @@ public final class UniversalGeometry {
         // Exact native straight profiles do not become rounded or stepped
         // just because another identical piece is adjacent. Face ports are
         // still enforced below for cardinal links to match junction ends.
-        boolean straight=links.stream().allMatch(n->n.dy==0&&axis(s,n.dx,n.dz)&&n.spec.width==s.width&&n.spec.height==s.height&&n.spec.align==s.align&&n.spec.style==s.style&&axis(n.spec,n.dx,n.dz));
+        boolean straight=links.stream().allMatch(n->n.fixed==null&&n.dy==0&&axis(s,n.dx,n.dz)&&n.spec.width==s.width&&n.spec.height==s.height&&n.spec.align==s.align&&n.spec.style==s.style&&axis(n.spec,n.dx,n.dz));
         long[] out=straight?base(s).solid().clone():new long[64];
         if(s.kind==GUTTER)return gutter(s,c,ports);
         if(!straight)for(var p:ports)arm(out,s,c[0],c[1],p);
@@ -179,7 +196,7 @@ public final class UniversalGeometry {
             if(!claimed)continue;
             for(int y=0;y<16;y++){
                 boolean fill=false;
-                for(var p:ports)if(p.connected&&cardinalFace(p,x,z)&&inPort(p,x,z)&&section(s,y,p.height,false))fill=true;
+                for(var p:ports)if(p.connected&&cardinalFace(p,x,z)&&(p.fixed!=null?p.fixed.get(p.dx!=0?z:x,y):inPort(p,x,z)&&section(s,y,p.height,false)))fill=true;
                 GridGeometry.set(out,x,y,z,fill);
             }
         }
@@ -252,6 +269,10 @@ public final class UniversalGeometry {
             }
             if(seam)wall=rim;
             for(int y=0;y<16;y++)if(y+.5<heights[x][z]&&(y<2||wall))GridGeometry.set(out,x,y,z,true);
+        }
+        for(var p:ports)if(p.fixed!=null)for(int y=0;y<16;y++)for(int u=0;u<16;u++){
+            int x=p.dx>0?15:p.dx<0?0:u,z=p.dz>0?15:p.dz<0?0:u;
+            GridGeometry.set(out,x,y,z,p.fixed.get(u,y));
         }
         return GridGeometry.valid(out)?new Mesh(out,new long[64]):base(s);
     }

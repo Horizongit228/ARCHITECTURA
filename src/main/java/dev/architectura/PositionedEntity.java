@@ -44,7 +44,7 @@ public final class PositionedEntity extends BlockEntity {
     public void set(BlockState state,int mode){
         if(!(state.getBlock() instanceof ArchitecturalBlock)||mode<1||mode>5)return;
         source=state;alignment=mode;rebuild();markDirty();
-        if(world instanceof ServerWorld s)s.getChunkManager().markForUpdate(pos);
+        if(world instanceof ServerWorld s){s.getChunkManager().markForUpdate(pos);UniversalLinks.schedule(world,pos);}
     }
     @Override public void setWorld(net.minecraft.world.World w){super.setWorld(w);rebuild();}
     @Override protected void writeNbt(NbtCompound nbt,RegistryWrapper.WrapperLookup lookup){

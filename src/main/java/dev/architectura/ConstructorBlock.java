@@ -29,6 +29,10 @@ public final class ConstructorBlock extends Block implements BlockEntityProvider
         super.onStateReplaced(state,world,pos,next,moved);
         if(!next.isOf(this))UniversalLinks.schedule(world,pos);
     }
+    @Override protected BlockState getStateForNeighborUpdate(BlockState state,net.minecraft.util.math.Direction direction,BlockState neighbor,net.minecraft.world.WorldAccess world,BlockPos pos,BlockPos neighborPos){
+        if(!world.isClient())world.scheduleBlockTick(pos,this,1);
+        return super.getStateForNeighborUpdate(state,direction,neighbor,world,pos,neighborPos);
+    }
     @Override protected void scheduledTick(BlockState state,ServerWorld world,BlockPos pos,Random random){
         if(world.getBlockEntity(pos) instanceof ConstructorEntity cell)cell.refreshLinks();
     }

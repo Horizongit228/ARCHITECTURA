@@ -15,7 +15,7 @@ public class UniversalGeometryTest {
         var a=s(0,0,0,4,16);var b=s(0,1,0,4,16);
         check(UniversalGeometry.connects(a,b,1,0,0)&&UniversalGeometry.connects(b,a,-1,0,0),"mixed join");
         check(!UniversalGeometry.connects(a,b,1,0,1),"false diagonal");
-        var m=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(1,0,0,b),new UniversalGeometry.Neighbor(0,0,1,a)));
+        var m=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(1,0,0,b),new UniversalGeometry.Neighbor(0,0,1,s(0,2,0,4,16))));
         check(GridGeometry.get(m.solid(),15,5,7)&&GridGeometry.get(m.solid(),7,5,15),"corner ends");
         var window=s(5,0,0,2,16);
         var w=UniversalGeometry.build(window,List.of(new UniversalGeometry.Neighbor(1,0,0,window)));
@@ -59,6 +59,11 @@ public class UniversalGeometryTest {
         check(java.util.Arrays.equals(UniversalGeometry.build(a,links).solid(),UniversalGeometry.build(a,reverse).solid()),"order invariant");
         var disabled=new UniversalGeometry.Spec(0,4,16,16,0,0,0,false);
         check(!UniversalGeometry.connects(a,disabled,1,0,0),"disabled connection");
+        long[] fixedBits=new long[4];
+        for(int y=0;y<6;y++)for(int u=2;u<5;u++){int i=u+16*y;fixedBits[i>>>6]|=1L<<(i&63);}
+        var fixed=UniversalGeometry.Boundary.read(fixedBits);
+        var adapted=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(1,0,0,a,fixed)));
+        for(int y=0;y<16;y++)for(int z=0;z<16;z++)check(GridGeometry.get(adapted.solid(),15,y,z)==fixed.get(z,y),"legacy exact face");
         System.out.println("Advanced seam, gutter, vertical column and topology tests passed");
         System.out.println("Universal parametric geometry tests passed");
     }
