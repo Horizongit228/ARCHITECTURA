@@ -11,6 +11,12 @@ import net.minecraft.util.math.Vec3d;
 
 final class PartEditing {
     private PartEditing() {}
+    static MultipartPart part(ItemUsageContext context,int size){
+        var pos=context.getBlockPos();var old=context.getWorld().getBlockState(pos);
+        if(!(old.getBlock() instanceof ArchitecturalBlock block))return null;
+        Vec3d local=PrecisionChisel.local(context.getHitPos(),pos);
+        return new MultipartPart(Registries.BLOCK.getId(block).getPath(),PrecisionChisel.snap(local.x,size),PrecisionChisel.snap(local.y,size),PrecisionChisel.snap(local.z,size),size,old.get(ArchitecturalBlock.FACING));
+    }
     static ActionResult convert(ItemUsageContext context, int size) {
         var world=context.getWorld();
         var pos=context.getBlockPos();
@@ -18,9 +24,7 @@ final class PartEditing {
         BlockState old=world.getBlockState(pos);
         if(player==null || !(old.getBlock() instanceof ArchitecturalBlock block))return PrecisionChisel.notice(context,"edit_architecture");
         if(!player.canModifyAt(world,pos))return ActionResult.FAIL;
-        Vec3d local=PrecisionChisel.local(context.getHitPos(),pos);
-        int x=PrecisionChisel.snap(local.x,size),y=PrecisionChisel.snap(local.y,size),z=PrecisionChisel.snap(local.z,size);
-        var part=new MultipartPart(Registries.BLOCK.getId(block).getPath(),x,y,z,size,old.get(ArchitecturalBlock.FACING));
+        var part=part(context,size);
         if(!part.valid())return PrecisionChisel.notice(context,"part_material");
         if(world.isClient)return ActionResult.SUCCESS;
         if(!world.doesNotIntersectEntities(null,part.shape().offset(pos.getX(),pos.getY(),pos.getZ())))return PrecisionChisel.notice(context,"part_occupied");

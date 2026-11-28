@@ -1,6 +1,14 @@
-# ARCHITECTURA 0.4.3 — Construction Fixes
+# ARCHITECTURA 0.5.0 — Block Studio
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.5.0 — Block Studio
+- Universal Constructor Block (creative tab): place it, aim at it and press K. Edit a 16×16×16 grid by layer: left mouse adds, right mouse removes. Fill/clear, copy lower layer, rotate, mirror, undo and session copy/paste. Keep at least one voxel and Apply.
+- Hold a source block in the offhand before opening the editor; with texture selection enabled its particle sprite is projected over the custom geometry. Material and geometry are stored independently in a block entity; no registered block per design. Existing blocks and items retained.
+- The constructor is a Creative-mode editing tool. It uses a single texture (particle sprite), not the source block's behavior, per-face textures, tint or animation logic. It does not create reusable inventory blueprints or preserve the edited design when broken. Copy/paste is session-local. Geometry is voxel-based, not arbitrary smooth meshes.
+- G cycles off / outline / textured-model placement preview for existing architectural blocks and chisels. Preview shows target block/part only; neighboring shapes may change after placement. Server remains authoritative.
+- 18 additional preset forms. Straight railing variants preserve their own post style. Multipart targeting uses actual geometry first and supports exact placement against translated slots.
+- Constructor meshing/collision tests, existing resource checks, and Java build in CI. In-game verification still required; back up worlds.
 
 ## 0.4.3
 - Chisels with an empty offhand convert an existing architectural block into an editable miniature. With a block in the offhand they place a new part in an adjacent reserved slot, not inside the selected part. Shift + scaler also converts a regular architectural block to half size. Positioner/scaler operate on the resulting parts; failed moves display a message.

@@ -78,3 +78,9 @@ for sid in ("diagonal_wall","diagonal_panel","diagonal_border"):
         for j,(x,z) in enumerate(((15,0),(15,15),(0,15),(0,0))):
             assert ((x,0,z) in cells)==bool(mask&(1<<j)),(sid,mask,j)
 print("Gutter and diagonal junction regression checks passed")
+
+for s in shapes.values():
+    if s.get("spatialFamily")=="rail":
+        v=variants_for(s)
+        assert occupied(v["2"])==occupied(v["8"])==occupied(v["10"])==occupied(s["boxes"]),s["id"]
+print("Straight railing style preservation passed")

@@ -33,6 +33,34 @@ public final class PrecisionChisel extends Item {
         if(input.isEmpty())return PartEditing.convert(c,size);
         if(!(input.getItem() instanceof BlockItem bi) || !(bi.getBlock() instanceof ArchitecturalBlock block) )
             return notice(c,"part_material");
+        var plan=plan(c);
+        if(plan==null||!plan.allowed())return notice(c,"part_occupied");
+        BlockPos pos=plan.pos();var part=plan.part();
+        boolean existing=world.getBlockState(pos).isOf(Architectura.CELL);
+        if(!part.valid())return ActionResult.FAIL;
+        if(world.isClient)return ActionResult.SUCCESS;
+
+        if(!existing && !world.setBlockState(pos,Architectura.CELL.getDefaultState(),Block.NOTIFY_ALL))return ActionResult.FAIL;
+        if(!(world.getBlockEntity(pos) instanceof MultipartEntity e) || !e.add(part)) {
+            if(!existing)world.removeBlock(pos,false);
+            return ActionResult.FAIL;
+        }
+        if(!player.isCreative())input.decrement(1);
+        return ActionResult.SUCCESS;
+    }
+    public record Plan(BlockPos pos,MultipartPart part,boolean allowed){}
+    public Plan plan(ItemUsageContext c){
+        var player=c.getPlayer();World world=c.getWorld();
+        if(player==null)return null;
+        int size=fine?(player.isSneaking()?1:2):(player.isSneaking()?4:8);
+        var input=player.getOffHandStack();
+        if(input.isEmpty()){
+            var p=PartEditing.part(c,size);
+            if(p==null)return null;
+            var pos=c.getBlockPos();
+            return new Plan(pos,p,p.valid()&&player.canModifyAt(world,pos)&&world.doesNotIntersectEntities(null,p.shape().offset(pos.getX(),pos.getY(),pos.getZ())));
+        }
+        if(!(input.getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof ArchitecturalBlock block))return null;
         BlockPos clicked=c.getBlockPos();
         Direction side=c.getSide();
         Vec3d hit=nudge(c.getHitPos(),side,.0001);
@@ -61,24 +89,29 @@ public final class PrecisionChisel extends Item {
         if(!world.getBlockState(pos).isOf(Architectura.CELL) && !world.getBlockState(pos).isAir()) {
             pos=clicked.offset(side);
         }
-        if(!player.canModifyAt(world,pos) || !player.canModifyAt(world,clicked))return ActionResult.FAIL;
+
         boolean existing=world.getBlockState(pos).isOf(Architectura.CELL);
-        if(!existing && !world.getBlockState(pos).isAir())return notice(c,"part_occupied");
+
         var local=local(hit,pos);
         Direction facing=block.placementFacing(world,pos,side,player.getHorizontalFacing().getOpposite(),false);
         if(previous!=null && block.acceptsContinuation(previous.block()))facing=previous.facing();
         String id=Registries.BLOCK.getId(block).getPath();
-        var part=new MultipartPart(id,snap(local.x,size),snap(local.y,size),snap(local.z,size),size,facing);
-        if(!part.valid())return ActionResult.FAIL;
-        if(world.isClient)return ActionResult.SUCCESS;
-        if(existing && (!(world.getBlockEntity(pos) instanceof MultipartEntity e) || !e.canAdd(part)))return notice(c,"part_occupied");
-        if(!world.doesNotIntersectEntities(null,part.shape().offset(pos.getX(),pos.getY(),pos.getZ())))return notice(c,"part_occupied");
-        if(!existing && !world.setBlockState(pos,Architectura.CELL.getDefaultState(),Block.NOTIFY_ALL))return ActionResult.FAIL;
-        if(!(world.getBlockEntity(pos) instanceof MultipartEntity e) || !e.add(part)) {
-            if(!existing)world.removeBlock(pos,false);
-            return ActionResult.FAIL;
+        int x=snap(local.x,size),y=snap(local.y,size),z=snap(local.z,size);
+        if(previous!=null && pos.equals(clicked)){
+            switch(side){
+                case EAST -> x=previous.x()+previous.size();
+                case WEST -> x=previous.x()-size;
+                case UP -> y=previous.y()+previous.size();
+                case DOWN -> y=previous.y()-size;
+                case SOUTH -> z=previous.z()+previous.size();
+                case NORTH -> z=previous.z()-size;
+            }
         }
-        if(!player.isCreative())input.decrement(1);
-        return ActionResult.SUCCESS;
+        var part=new MultipartPart(id,x,y,z,size,facing);
+
+        boolean allowed=part.valid()&&player.canModifyAt(world,pos)&&player.canModifyAt(world,clicked)
+            &&(existing?world.getBlockEntity(pos) instanceof MultipartEntity e&&e.canAdd(part):world.getBlockState(pos).isAir())
+            &&world.doesNotIntersectEntities(null,part.shape().offset(pos.getX(),pos.getY(),pos.getZ()));
+        return new Plan(pos,part,allowed);
     }
 }

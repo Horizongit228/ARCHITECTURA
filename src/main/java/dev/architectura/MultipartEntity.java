@@ -26,7 +26,12 @@ public final class MultipartEntity extends BlockEntity {
         return part.valid() && parts.size()<LIMIT && parts.stream().noneMatch(part::overlaps);
     }
     public boolean add(MultipartPart part) { if(!canAdd(part))return false;parts.add(part);changed();return true; }
-    public MultipartPart at(Vec3d local) { return parts.stream().filter(p->p.contains(local)).findFirst().orElse(null); }
+    public MultipartPart at(Vec3d local) {
+        for(var part:parts)for(var box:part.shape().getBoundingBoxes())
+            if(local.x>=box.minX-.00001&&local.x<=box.maxX+.00001&&local.y>=box.minY-.00001&&local.y<=box.maxY+.00001
+                &&local.z>=box.minZ-.00001&&local.z<=box.maxZ+.00001)return part;
+        return parts.stream().filter(p->p.contains(local)).findFirst().orElse(null);
+    }
     public boolean replace(MultipartPart old, MultipartPart next) {
         int i=parts.indexOf(old);
         if(i<0 || !next.valid() || parts.stream().anyMatch(p->p!=old && p.overlaps(next))) return false;

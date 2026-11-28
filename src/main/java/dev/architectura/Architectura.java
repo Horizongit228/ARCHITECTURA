@@ -27,6 +27,8 @@ public final class Architectura implements ModInitializer {
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
     public static Item HAMMER, BRUSH, PRECISION, MICRO, POSITIONER, SCALER;
     public static MultipartCell CELL;
+    public static ConstructorBlock CONSTRUCTOR;
+    public static BlockEntityType<ConstructorEntity> CONSTRUCTOR_TYPE;
     public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
     public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily) {}
@@ -66,6 +68,10 @@ public final class Architectura implements ModInitializer {
         }
         CELL = Registry.register(Registries.BLOCK, id("multipart_cell"), new MultipartCell(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
         CELL_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("multipart_cell"), FabricBlockEntityTypeBuilder.create(MultipartEntity::new, CELL).build());
+        CONSTRUCTOR=Registry.register(Registries.BLOCK,id("constructor_block"),new ConstructorBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
+        CONSTRUCTOR_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("constructor_block"),FabricBlockEntityTypeBuilder.create(ConstructorEntity::new,CONSTRUCTOR).build());
+        Registry.register(Registries.ITEM,id("constructor_block"),new BlockItem(CONSTRUCTOR,new Item.Settings()));
+        ConstructorNetworking.init();
         PRECISION = Registry.register(Registries.ITEM, id("precision_chisel"), new PrecisionChisel());
         MICRO = Registry.register(Registries.ITEM, id("micro_chisel"), new PrecisionChisel(true));
         POSITIONER = Registry.register(Registries.ITEM, id("positioner"), new TransformTool(false));
@@ -83,12 +89,12 @@ public final class Architectura implements ModInitializer {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
                         if (block.shapeId().equals("arch_keystone") || block.shapeId().startsWith("slope_")) continue;
                         boolean furniture = switch (block.shapeId()) {
-                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough" -> true;
+                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough", "console_table", "display_shelf", "garden_basin" -> true;
                             default -> false;
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); entries.add(MICRO); entries.add(POSITIONER); entries.add(SCALER); }
+                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); entries.add(MICRO); entries.add(POSITIONER); entries.add(SCALER); entries.add(CONSTRUCTOR); }
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }

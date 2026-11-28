@@ -301,8 +301,7 @@ def spatial_boxes(shape,mode):
         # Straight endpoints use one canonical profile, even for an originally
         # diagonal or sloped part. Mixed beam/rail shapes share the endpoint.
         if family=="rail":
-            base=[ [0,12,6,16,15,10],[2,0,7,4,12,9],[12,0,7,14,12,9] ]
-            for center,h in levels[1:]:base.append([0,int(center-h/2),7,16,int(center+h/2),9])
+            base=shape["boxes"]
             if mode in (2,8,10):return base
             if mode in (1,4,5):return [rotate(b,1) for b in base]
             out=[[7,0,7,9,12,9]]
