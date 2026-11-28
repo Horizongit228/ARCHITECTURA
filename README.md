@@ -4,7 +4,7 @@ Minecraft Java 1.21.1 / Fabric / Java 21.
 
 ## 0.8.1 — Surface & Junction Fix
 - Only the frames creative tab is registered; old block IDs and recipes remain for saved worlds.
-- Smooth polygon union for centered equal-height wall, border and beam junctions with supported even widths up to 8/16. Handles diagonal corners and mixed straight/diagonal connections; top/bottom are tessellated and exterior sides follow the polygon boundary. Preview uses the same neighbor-aware geometry. Other profiles and collision remain voxel based.
+- Smooth polygon union for centered equal-height wall, border and beam junctions with supported even widths up to 8/16. Handles diagonal corners and mixed straight/diagonal connections; top/bottom are tessellated and exterior sides follow the polygon boundary. Preview and selection outline use the same neighbor-aware geometry instead of the voxel outline. Other profiles and collision remain voxel based.
 - Material rendering retains directional baked-quad sprite layers and per-layer biome tint, including grass-side overlays. This projects sprites, not arbitrary source quad geometry/UV transforms. In-game verification still required.
 
 ## 0.8.0 — Frame Architecture

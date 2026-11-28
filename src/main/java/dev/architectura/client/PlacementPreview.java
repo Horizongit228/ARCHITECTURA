@@ -44,6 +44,15 @@ import org.lwjgl.glfw.GLFW;
 final class PlacementPreview {
     private static int mode=1;
     static void init(){
+        WorldRenderEvents.BLOCK_OUTLINE.register((context,outline)->{
+            if(context.matrixStack()==null||context.consumers()==null)return true;
+            if(!(context.world().getBlockEntity(outline.blockPos()) instanceof ConstructorEntity e))return true;
+            var faces=e.smoothFaces();if(faces.isEmpty())return true;
+            var q=outline.blockPos();
+            drawSmoothOutline(context.matrixStack(),context.consumers().getBuffer(RenderLayer.getLines()),faces,
+                q.getX()-outline.cameraX(),q.getY()-outline.cameraY(),q.getZ()-outline.cameraZ(),0,0,0,.4f);
+            return false;
+        });
         var toggle=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.preview",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_G,"category.architectura"));
         var editor=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.constructor",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_K,"category.architectura"));
         var rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.architectura"));
@@ -160,11 +169,36 @@ final class PlacementPreview {
             ConstructorRenderer.renderFramePreview(cachedSolidFaces,cachedGlassFaces,cachedSmooth,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
             m.pop();}
         var lines=consumers.getBuffer(RenderLayer.getLines());
-        WorldRenderer.drawShapeOutline(m,lines,cachedPlan.shape(),x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);
+        if(!cachedSmooth.isEmpty())drawSmoothOutline(m,lines,cachedSmooth,x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f);
+        else WorldRenderer.drawShapeOutline(m,lines,cachedPlan.shape(),x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);
         if(allowed)for(var change:cachedPlan.changes()){
             var q=change.pos();
             WorldRenderer.drawShapeOutline(m,lines,change.shape(),q.getX()-cam.x,q.getY()-cam.y,q.getZ()-cam.z,.25f,.75f,1f,.55f,false);
         }
     }
 
+    private record EdgeKey(long ax,long ay,long az,long bx,long by,long bz){}
+    private static void drawSmoothOutline(net.minecraft.client.util.math.MatrixStack matrices,net.minecraft.client.render.VertexConsumer lines,
+        java.util.List<dev.architectura.SmoothGeometry.Face> faces,double x,double y,double z,float r,float g,float b,float alpha){
+        var entry=matrices.peek();
+        java.util.Set<EdgeKey> seen=new java.util.HashSet<>();
+        for(var face:faces){
+            // The top/bottom may be tessellated into strips. Draw only the
+            // real exterior side/slope edges, never the tessellation seams.
+            if(Math.abs(face.normal().y())>1-1e-8)continue;
+            var points=face.points();
+            for(int i=0;i<points.size();i++){
+                var a=points.get(i);var c=points.get((i+1)%points.size());
+                long ax=Math.round(a.x()*1e7),ay=Math.round(a.y()*1e7),az=Math.round(a.z()*1e7);
+                long bx=Math.round(c.x()*1e7),by=Math.round(c.y()*1e7),bz=Math.round(c.z()*1e7);
+                var key=ax<bx||ax==bx&&(ay<by||ay==by&&az<=bz)?new EdgeKey(ax,ay,az,bx,by,bz):new EdgeKey(bx,by,bz,ax,ay,az);
+                if(!seen.add(key))continue;
+                double dx=c.x()-a.x(),dy=c.y()-a.y(),dz=c.z()-a.z(),len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+                if(len<1e-8)continue;
+                float nx=(float)(dx/len),ny=(float)(dy/len),nz=(float)(dz/len);
+                for(var v:java.util.List.of(a,c))
+                    lines.vertex(entry.getPositionMatrix(),(float)(v.x()+x),(float)(v.y()+y),(float)(v.z()+z)).color(r,g,b,alpha).normal(entry,nx,ny,nz);
+            }
+        }
+    }
 }
