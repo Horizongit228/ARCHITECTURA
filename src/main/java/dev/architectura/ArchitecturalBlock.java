@@ -42,9 +42,29 @@ public class ArchitecturalBlock extends Block {
     }
     public String material() { return material; }
     public String shapeId() { return shapeId; }
+    public VoxelShape localShape(Direction facing) { return shapes.get(facing); }
+    public boolean acceptsContinuation(ArchitecturalBlock other) {
+        return shapeId.equals(other.shapeId()) || ((shapeId.startsWith("slope_") || shapeId.startsWith("roof_")) && (other.shapeId().startsWith("slope_") || other.shapeId().startsWith("roof_")));
+    }
+    public boolean faceMounted() { return switch(shapeId) { case "wall_cladding", "pilaster", "skirting", "shutter", "vertical_slab" -> true; default -> false; }; }
+    public Direction placementFacing(BlockView world, BlockPos pos, Direction side, Direction fallback, boolean manual) {
+        if (manual) return fallback;
+        if (faceMounted() && side.getAxis().isHorizontal()) return side.getOpposite();
+        if (side.getAxis().isHorizontal()) {
+            BlockState clicked=world.getBlockState(pos.offset(side.getOpposite()));
+            if (clicked.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) return clicked.get(FACING);
+        }
+        for (Direction d : new Direction[]{fallback, fallback.rotateYClockwise(), fallback.getOpposite(), fallback.rotateYCounterclockwise()}) {
+            BlockState neighbor=world.getBlockState(pos.offset(d));
+            if (neighbor.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) return neighbor.get(FACING);
+        }
+        return fallback;
+    }
     @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING); }
     @Override public BlockState getPlacementState(ItemPlacementContext context) {
-        return getDefaultState().with(FACING, context.getHorizontalPlayerFacing().getOpposite());
+        Direction fallback=context.getHorizontalPlayerFacing().getOpposite();
+        boolean manual=context.getPlayer()!=null && context.getPlayer().isSneaking();
+        return getDefaultState().with(FACING, placementFacing(context.getWorld(),context.getBlockPos(),context.getSide(),fallback,manual));
     }
     @Override public BlockState rotate(BlockState state, BlockRotation rotation) {
         return state.with(FACING, rotation.rotate(state.get(FACING)));

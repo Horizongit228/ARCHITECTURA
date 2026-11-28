@@ -19,7 +19,29 @@ public final class ArchitectTool extends Item {
         BlockPos pos=context.getBlockPos();
         var player=context.getPlayer();
         BlockState old=world.getBlockState(pos);
-        if (!(old.getBlock() instanceof ArchitecturalBlock block) || player==null) return ActionResult.PASS;
+        if (player==null) return ActionResult.PASS;
+        if (world.getBlockEntity(pos) instanceof MultipartEntity cell) {
+            if (!player.canModifyAt(world,pos)) return ActionResult.FAIL;
+            var part=cell.at(PrecisionChisel.local(PrecisionChisel.nudge(context.getHitPos(),context.getSide(),-.0001),pos));
+            if(part==null)return ActionResult.PASS;
+            if(brush) {
+                if(!player.isCreative())return PrecisionChisel.notice(context,"creative_only");
+                String material=Registries.ITEM.getId(player.getOffHandStack().getItem()).getPath();
+                var target=Architectura.BLOCKS.get(Architectura.key(material,part.block().shapeId()));
+                if(target==null)return PrecisionChisel.notice(context,"choose_material");
+                if(!world.isClient)cell.replace(part,new MultipartPart(Architectura.key(material,part.block().shapeId()),part.x(),part.y(),part.z(),part.size(),part.facing()));
+            } else if(player.isSneaking()) {
+                if(!world.isClient && cell.remove(part)) {
+                    if(!player.isCreative())Block.dropStack(world,pos,part.stack());
+                    if(cell.parts().isEmpty())world.removeBlock(pos,false);
+                }
+            } else {
+                var next=part.turned(false);
+                if(!world.isClient && world.doesNotIntersectEntities(null,next.shape().offset(pos.getX(),pos.getY(),pos.getZ())))cell.replace(part,next);
+            }
+            return ActionResult.SUCCESS;
+        }
+        if (!(old.getBlock() instanceof ArchitecturalBlock block)) return ActionResult.PASS;
         if (!player.canModifyAt(world,pos)) return ActionResult.FAIL;
         BlockState next;
         if (brush) {

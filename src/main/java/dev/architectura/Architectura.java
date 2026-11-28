@@ -2,6 +2,9 @@ package dev.architectura;
 
 import com.google.gson.Gson;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.block.piston.PistonBehavior;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -22,7 +25,9 @@ import java.util.Objects;
 public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
-    public static Item HAMMER, BRUSH;
+    public static Item HAMMER, BRUSH, PRECISION;
+    public static MultipartCell CELL;
+    public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
     public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight) {}
     public record Catalog(Material[] materials, Shape[] shapes) {}
@@ -49,6 +54,9 @@ public final class Architectura implements ModInitializer {
                 BLOCKS.put(name, block);
             }
         }
+        CELL = Registry.register(Registries.BLOCK, id("multipart_cell"), new MultipartCell(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
+        CELL_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("multipart_cell"), FabricBlockEntityTypeBuilder.create(MultipartEntity::new, CELL).build());
+        PRECISION = Registry.register(Registries.ITEM, id("precision_chisel"), new PrecisionChisel());
         HAMMER = Registry.register(Registries.ITEM, id("architect_hammer"), new ArchitectTool(false));
         BRUSH = Registry.register(Registries.ITEM, id("material_brush"), new ArchitectTool(true));
         registerGroup("structures", "stone_column", false);
@@ -66,7 +74,7 @@ public final class Architectura implements ModInitializer {
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); }
+                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); }
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }

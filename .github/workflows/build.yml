@@ -42,12 +42,16 @@ jobs:
                       for variant in states.values():
                           model=variant['model'].split(':',1)[1]
                           assert f'assets/architectura/models/{model}.json' in names, model
-              assert 'fabric.mod.json' in names
+                      if 'smooth' in s:
+                          data=json.loads(z.read(f'assets/architectura/models/block/{n}.json'))
+                          assert data['elements'][0]['rotation']==s['smooth']['rotation'], n
+              for p in ['dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
+                  assert p in names, p
           print('Verified',jar)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.2.0-fabric-1.21.1
+          name: ARCHITECTURA-0.3.0-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

@@ -57,7 +57,12 @@ for m in catalog["materials"]:
             assert len(variants)==64
         else:
             variants={"facing="+f:{"model":model,"y":r} if r else {"model":model} for f,r in (("north",0),("east",90),("south",180),("west",270))}
-            write("assets/architectura/models/block/"+n+".json",model_data(m,s["boxes"]))
+            data=model_data(m,s["boxes"])
+            if "smooth" in s:
+                e=dict(s["smooth"])
+                e["faces"]=faces
+                data["elements"]=[e]
+            write("assets/architectura/models/block/"+n+".json",data)
         write("assets/architectura/blockstates/"+n+".json",{"variants":variants})
         write("assets/architectura/models/item/"+n+".json",{"parent":model})
         write("data/architectura/recipe/"+n+".json",{"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:"+m["id"]},"result":{"id":rid,"count":1}})
@@ -73,6 +78,12 @@ for name,texture,pattern,key in [
     ("material_brush","brush",[" F ","ICI"," S "],{"F":{"item":"minecraft:feather"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"},"I":{"item":"minecraft:iron_ingot"}})]:
     write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/"+texture}})
     write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":key,"result":{"id":"architectura:"+name,"count":1}})
+en.update({"block.architectura.multipart_cell":"Architecture Cell","item.architectura.precision_chisel":"Precision Chisel","message.architectura.part_material":"Hold a fixed architectural block in your offhand (not a smart wall)","message.architectura.part_occupied":"Part slot occupied, cell full or blocked"})
+ru.update({"block.architectura.multipart_cell":"Архитектурная клетка","item.architectura.precision_chisel":"Резец точного строительства","message.architectura.part_material":"Возьми обычный архитектурный блок во вторую руку (не умную стену)","message.architectura.part_occupied":"Место занято, клетка заполнена или есть препятствие"})
+write("assets/architectura/models/item/precision_chisel.json",{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/iron_hoe"}})
+write("data/architectura/recipe/precision_chisel.json",{"type":"minecraft:crafting_shaped","pattern":["  I"," C ","S  "],"key":{"I":{"item":"minecraft:iron_ingot"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"}},"result":{"id":"architectura:precision_chisel","count":1}})
+write("assets/architectura/blockstates/multipart_cell.json",{"variants":{"":{"model":"architectura:block/multipart_cell"}}})
+write("assets/architectura/models/block/multipart_cell.json",{"textures":{"particle":"minecraft:block/stone"},"elements":[]})
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
 print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks and associated resources")

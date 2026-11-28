@@ -8,6 +8,9 @@
   "entrypoints": {
     "main": [
       "dev.architectura.Architectura"
+    ],
+    "client": [
+      "dev.architectura.client.ArchitecturaClient"
     ]
   },
   "depends": {
