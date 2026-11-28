@@ -140,11 +140,36 @@ def partial_light(data):
     data["elements"]=[{**e,"shade":False,"faces":{d:{k:v for k,v in face.items() if k!="cullface"} for d,face in e["faces"].items()}} for e in data["elements"]]
     return data
 
+def diagonal_joint_elements(s,mask):
+    # All four diagonal directions are perpendicular in the same rotated
+    # local frame. Mesh the central hub and each arm without internal caps
+    # or overlapping top faces. No voxel staircase on visible surfaces.
+    from join_geometry import diagonal_rectangles
+    y0=min(b[1] for b in s["boxes"]);y1=max(b[4] for b in s["boxes"])
+    rects=diagonal_rectangles(s["diagonalWidth"],mask)
+    sides=("east","south","west","north")
+    opposite=("west","north","east","south")
+    indices=[i for i in range(4) if mask&(1<<i)]
+    out=[]
+    for k,(x,z,X,Z) in enumerate(rects):
+        elements=rotated_elements({"from":[x,y0,z],"to":[X,y1,Z],
+            "rotation":{"origin":[8,8,8],"axis":"y","angle":45,"rescale":False}})
+        assert len(elements)==1
+        e=elements[0]
+        if k==0:
+            for i in indices:e["faces"].pop(sides[i],None)
+        else:e["faces"].pop(opposite[indices[k-1]],None)
+        out.append(e)
+    return out
+
 def spatial_model(material,s,mode,boxes):
     data=model_data(material,boxes)
     family=s.get("spatialFamily")
     diag=mode in (34,35) or (mode==0 and s.get("diagonalDefault"))
-    if diag and family in ("diagonal","beam"):
+    if mode>=38 and family=="diagonal":
+        from join_geometry import DIAGONAL_JUNCTIONS
+        data["elements"]=diagonal_joint_elements(s,DIAGONAL_JUNCTIONS[mode-38])
+    elif diag and family in ("diagonal","beam"):
         import math
         width=s.get("diagonalWidth",4)
         y0=min(b[1] for b in s["boxes"]);y1=max(b[4] for b in s["boxes"])
@@ -191,7 +216,7 @@ for m in catalog["materials"]:
             suffixes={}
             signatures={}
             for variant,boxes in geo.items():
-                signature=("spatial",variant) if profile=="spatial" and (variant in ("34","35") or (variant=="0" and s.get("diagonalDefault"))) else ("smooth",) if variant==default and "smooth" in s else tuple(tuple(b) for b in boxes)
+                signature=("spatial",variant) if profile=="spatial" and (variant in ("34","35") or (s.get("spatialFamily")=="diagonal" and int(variant)>=38) or (variant=="0" and s.get("diagonalDefault"))) else ("smooth",) if variant==default and "smooth" in s else tuple(tuple(b) for b in boxes)
                 if signature in signatures:
                     suffixes[variant]=signatures[signature]
                     continue

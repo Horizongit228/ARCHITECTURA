@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.5.2 — Direct Building
+# ARCHITECTURA 0.5.3 — Clean Junctions
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.5.3 — Clean Junctions
+- Merlon and open stair are hidden from creative tabs and recipes; old IDs remain registered.
+- Diagonal wall, panel and border junctions use rotated, nonoverlapping hub-and-arm models instead of visible voxel steps. Collision remains a voxel approximation.
+- Neighbor selection checks native direction, compatible width and height; isolated perpendicular neighbors cannot force a bend. R rotation schedules nearby diagonal refreshes. Existing placements may need a neighbor update.
+- Straight and diagonal stone borders share a 6/16 width and 4/16 height. Diagonal border length follows its diagonal cell.
+- Geometry regression tests cover junction area, nonoverlap, border width, and false bends. Mixed cardinal/diagonal junctions are not added; actual in-game rendering remains unverified.
 
 ## 0.5.2 — Direct Building
 - All six old architecture tools are retired: no behavior, recipes or creative entries. Inert IDs and icons remain so old inventories load. Existing multipart structures retain geometry and drops; no further tool editing.

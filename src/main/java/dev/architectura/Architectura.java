@@ -33,7 +33,7 @@ public final class Architectura implements ModInitializer {
     public static BlockEntityType<ConstructorEntity> CONSTRUCTOR_TYPE;
     public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
-    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily, boolean legacy) {}
+    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily, boolean legacy, int diagonalWidth) {}
     public record Catalog(Material[] materials, Shape[] shapes) {}
 
     public static Identifier id(String path) { return Identifier.of(ID, path); }

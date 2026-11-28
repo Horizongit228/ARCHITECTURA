@@ -19,7 +19,7 @@ public final class ArchitecturalBlockItem extends BlockItem {
         var world=context.getWorld();
         BlockPos clicked=context.getBlockPos().offset(context.getSide().getOpposite());
         var old=world.getBlockState(clicked);
-        if(!(old.getBlock() instanceof SpatialJoinBlock source)||!source.straightDiagonal(old))return context;
+        if(!(old.getBlock() instanceof SpatialJoinBlock source)||!source.straightDiagonal(old)||!target.acceptsContinuation(source))return context;
         var hit=context.getHitPos();
         var end=DiagonalLinks.endpoint(source.negativeDiagonal(old),hit.x-clicked.getX(),hit.z-clicked.getZ(),
             context.getSide().getOffsetX(),context.getSide().getOffsetZ());

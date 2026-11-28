@@ -233,27 +233,39 @@ def roof_boxes(shape,kind):
 SPATIAL_COUNT=47
 DIAGONAL_JUNCTIONS=(3,6,9,12,15,7,11,13,14)
 
+def diagonal_rectangles(width,mask):
+    """Union in an orthogonal coordinate frame rotated 45 degrees.
+    The hub is shared by all arms; each arm ends exactly at the next
+    cell's matching endpoint. All rectangles are interior-disjoint."""
+    import math
+    h=width/2
+    end=8*math.sqrt(2)
+    a,b=8-h,8+h
+    return [(a,a,b,b)]+[rect for i,rect in enumerate(
+        ((b,a,8+end,b),(a,b,b,8+end),(8-end,a,a,b),(a,8-end,b,a)))
+        if mask&(1<<i)]
+
 def diagonal_junction(shape,mask):
-    # Local NE, SE, SW, NW. Each arm reaches its corner; a shared
-    # center joins all arms without overlapping rendered faces.
+    import math
     width=shape.get("diagonalWidth",4)
-    radius=max(1,width//2)
+    rects=diagonal_rectangles(width,mask)
     y0=min(b[1] for b in shape["boxes"]);y1=max(b[4] for b in shape["boxes"])
     cells=set()
     for x in range(16):
         for z in range(16):
-            if any(mask&(1<<i) and (x>=8 if i in (0,1) else x<=8) and (z>=8 if i in (1,2) else z<=8)
-                   and abs((x+z-15) if i in (0,2) else (x-z))<=radius for i in range(4)):
+            u=8+(x+.5-8-(z+.5-8))/math.sqrt(2)
+            v=8+(x+.5-8+(z+.5-8))/math.sqrt(2)
+            if any(a<=u<=A and b<=v<=B for a,b,A,B in rects):
                 cells.update((x,y,z) for y in range(y0,y1))
-    cells.update((x,y,z) for x in range(8-radius,8+radius) for y in range(y0,y1) for z in range(8-radius,8+radius))
     return list(volume_boxes(cells))
 
 def diagonal_band(width,y0,y1,positive=False):
-    radius=max(1,width//2)
+    import math
     result=[]
     for z in range(16):
         x=z if positive else 15-z
-        result.append([max(0,x-radius),y0,z,min(16,x+radius+1),y1,z+1])
+        xs=[i for i in range(16) if abs(i-x)<=width/math.sqrt(2)+1e-8]
+        if xs:result.append([xs[0],y0,z,xs[-1]+1,y1,z+1])
     return result
 
 def spatial_boxes(shape,mode):

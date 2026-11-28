@@ -25,10 +25,13 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
     private static final Direction[] DIR={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
     private static final Map<String,VoxelShape[][]> CACHE=new HashMap<>();
     private final String family;
+    private final double width,height;
     private final VoxelShape[][] geometry;
     public SpatialJoinBlock(String material,Architectura.Shape definition,Settings settings){
         super(material,definition,settings);
         family=definition.spatialFamily();
+        width=definition.diagonalWidth()/16.0;
+        int h=0;for(int[] b:definition.boxes())h=Math.max(h,b[4]);height=h/16.0;
         setDefaultState(getDefaultState().with(LINK,0));
         geometry=CACHE.computeIfAbsent(definition.id(),id->{
             var out=new VoxelShape[4][47];
@@ -44,11 +47,16 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
         return diagonalFamily()&&(mode==0||mode==34||mode==35);
     }
     public boolean negativeDiagonal(BlockState state){return DiagonalLinks.negative(index(state.get(FACING)),state.get(LINK));}
-    public double diagonalWidth(){return shapeId().equals("diagonal_wall")?4.0/16:2.0/16;}
-    public double diagonalHeight(){return shapeId().equals("diagonal_border")?4.0/16:1;}
-    private boolean compatible(BlockState n){return n.getBlock() instanceof SpatialJoinBlock other && family.equals(other.family);}
+    public double diagonalWidth(){return width;}
+    public double diagonalHeight(){return height;}
+    private boolean compatible(BlockState n){return n.getBlock() instanceof SpatialJoinBlock other && family.equals(other.family)
+            &&(!diagonalFamily()||(Math.abs(height-other.height)<1e-8&&Math.abs(width-other.width)<1e-8));}
+    private boolean directedDiagonal(BlockView world,BlockPos pos,int dx,int dz){
+        var neighbor=world.getBlockState(pos.add(dx,0,dz));
+        return compatible(neighbor)&&DiagonalLinks.pointsToward(index(neighbor.get(FACING)),dx,dz);
+    }
     @Override public boolean acceptsContinuation(ArchitecturalBlock other){
-        return other instanceof SpatialJoinBlock s && family.equals(s.family) || super.acceptsContinuation(other);
+        return other instanceof SpatialJoinBlock s && family.equals(s.family) && (!diagonalFamily()||(height==s.height&&width==s.width)) || super.acceptsContinuation(other);
     }
     private int level(BlockView world,BlockPos p,Direction d){
         BlockPos side=p.offset(d);
@@ -78,8 +86,8 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
             // line. Do not silently flatten the selected diagonal shape.
             int worldMask=0;
             int[][] offsets={{1,-1},{1,1},{-1,1},{-1,-1}};
-            for(int i=0;i<4;i++)if(diagonal(world,pos,offsets[i][0],offsets[i][1]))worldMask|=1<<i;
-            return state.with(LINK,DiagonalLinks.mode(worldMask,facing));
+            for(int i=0;i<4;i++)if(directedDiagonal(world,pos,offsets[i][0],offsets[i][1]))worldMask|=1<<i;
+            return state.with(LINK,DiagonalLinks.stableMode(worldMask,facing));
         }
         if(mask==0 && (neg||positive)){
             boolean usePositive=positive&&!neg || positive&&neg&&(facing%2==1);
@@ -116,8 +124,8 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
             BlockPos p=context.getBlockPos();
             for(int dx:new int[]{-1,1})for(int dz:new int[]{-1,1}){
                 BlockState n=context.getWorld().getBlockState(p.add(dx,0,dz));
-                if(n.getBlock() instanceof SpatialJoinBlock other&&other.straightDiagonal(n)
-                    &&other.negativeDiagonal(n)==(dx!=dz)){
+                if(compatible(n)&&n.getBlock() instanceof SpatialJoinBlock other
+                    &&DiagonalLinks.pointsToward(index(n.get(FACING)),dx,dz)){
                     state=state.with(FACING,other.negativeDiagonal(n)?Direction.NORTH:Direction.EAST);
                     return refresh(state,context.getWorld(),p);
                 }
@@ -138,7 +146,7 @@ public final class SpatialJoinBlock extends ArchitecturalBlock {
     }
     @Override protected void onBlockAdded(BlockState state,World world,BlockPos pos,BlockState oldState,boolean notify){
         super.onBlockAdded(state,world,pos,oldState,notify);
-        if(!world.isClient&&!oldState.isOf(this))scheduleNearby(world,pos);
+        if(!world.isClient&&(!oldState.isOf(this)||oldState.get(FACING)!=state.get(FACING)))scheduleNearby(world,pos);
     }
     @Override protected void onStateReplaced(BlockState state,World world,BlockPos pos,BlockState next,boolean moved){
         super.onStateReplaced(state,world,pos,next,moved);

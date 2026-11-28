@@ -72,7 +72,10 @@ public final class BuildingControls {
                 if(world.doesNotIntersectEntities(null,geometry.shape().offset(pos.getX(),pos.getY(),pos.getZ())))e.set(next,e.alignment());
             }else if(state.getBlock() instanceof ArchitecturalBlock){
                 var next=refresh(state.rotate(rotation),world,pos);
-                if(world.canPlace(next,pos,ShapeContext.of(p)))world.setBlockState(pos,next,Block.NOTIFY_ALL);
+                if(world.canPlace(next,pos,ShapeContext.of(p))){
+                    world.setBlockState(pos,next,Block.NOTIFY_ALL);
+                    if(state.getBlock() instanceof SpatialJoinBlock)SpatialJoinBlock.scheduleNearby(world,pos);
+                }
             }
         });
     }

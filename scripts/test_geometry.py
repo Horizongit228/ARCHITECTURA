@@ -84,3 +84,23 @@ for s in shapes.values():
         v=variants_for(s)
         assert occupied(v["2"])==occupied(v["8"])==occupied(v["10"])==occupied(s["boxes"]),s["id"]
 print("Straight railing style preservation passed")
+
+from join_geometry import diagonal_rectangles, diagonal_band
+assert shapes["merlon"]["legacy"] and shapes["stair_open"]["legacy"]
+border=shapes["stone_border"]["boxes"][0]
+diag=shapes["diagonal_border"]
+assert diag["diagonalWidth"]==border[5]-border[2]==6
+assert max(b[4] for b in diag["boxes"])==border[4]==4
+for s in (shapes["diagonal_wall"],shapes["diagonal_panel"],diag):
+    width=s["diagonalWidth"]; y0=min(b[1] for b in s["boxes"]);y1=max(b[4] for b in s["boxes"])
+    assert occupied(s["boxes"])==occupied(diagonal_band(width,y0,y1))
+    for mask in DIAGONAL_JUNCTIONS:
+        rects=diagonal_rectangles(width,mask)
+        assert len(rects)==1+mask.bit_count()
+        for i,(a,b,A,B) in enumerate(rects):
+            assert A>a and B>b
+            for c,d,C,D in rects[i+1:]:
+                assert min(A,C)<=max(a,c)+1e-8 or min(B,D)<=max(b,d)+1e-8
+        area=sum((A-a)*(B-b) for a,b,A,B in rects)
+        assert abs(area-(width**2+mask.bit_count()*width*(8*math.sqrt(2)-width/2)))<1e-7
+print("Smooth diagonal junction and matching border tests passed")
