@@ -39,7 +39,7 @@ public final class UniversalGeometry {
             case WALL,BORDER->!glass&&centered(v,w)&&y<h;
             case SLAB->!glass&&y<h&&centered(u,w)&&centered(v,d);
             case BEAM->!glass&&centered(v,w)&&centered(y-8,h/2);
-            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?Math.max(Math.abs(u),Math.abs(v))<w:Math.abs(u)+centered(v,w)*1.35);
+            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?Math.max(Math.abs(u),Math.abs(v))<w:Math.abs(u)+Math.abs(v)<w*1.35);
             case WINDOW->{
                 double rim=Math.min(6,s.width),dep=Math.max(2,Math.min(12,s.depth))/2.0;
                 boolean aperture=Math.abs(u)<8&&y<h;
