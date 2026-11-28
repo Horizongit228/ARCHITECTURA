@@ -23,7 +23,7 @@ tasks.register('generateArchitecture', Exec) {
     outputs.dir(generated)
     commandLine(System.getenv('PYTHON') ?: 'python3', 'scripts/generate.py', generated.get().asFile.absolutePath)
 }
-sourceSets.main.resources.srcDir(generated)
+sourceSets.main.resources.srcDir(files(generated).builtBy(tasks.named('generateArchitecture')))
 tasks.named('processResources') {
     dependsOn tasks.named('generateArchitecture')
     inputs.property 'version', project.version
