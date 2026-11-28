@@ -1,7 +1,13 @@
-# ARCHITECTURA 0.5.4 — Catalog Cleanup
+# ARCHITECTURA 0.6.0 — Universal Architecture
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
 
+## 0.6.0 — Universal Architecture
+- The existing constructor block is now a universal block. K opens Studio 2.0; Shift+K opens the original voxel editor. Creative mode only. Choose 13 parametric families, dimensions, 45-degree rotation, side/top/bottom alignment, style, and automatic links. The offhand block provides the surface texture. Three live orthographic views show actual generated geometry. Parameters, material, and glass color persist in NBT.
+- Universal walls/borders, beams, rails and outline windows have neighbor-aware geometry, independently of legacy preset IDs. Cardinal and compatible diagonal links, corners, branches, shifted endpoints, variable beam sections, and coplanar window borders. Links update when neighboring universal blocks are edited or removed. Diagonal joins require both pieces to point along the diagonal. Existing legacy blocks still use their original connection algorithms; no legacy/universal hybrid joins or new stair-height links.
+- Round/square/diamond columns, quarter-curved walls, domes, vaults, arches, roof and decorative profiles. All generated geometry is voxel-based, not mathematically smooth. Five glass colors. Copy/paste a portable single-block parameter code via the clipboard; material is chosen separately. No whole-building blueprints or saved inventory designs yet.
+- R rotates a placed universal block with an empty hand in Creative. Original voxel editor and legacy building controls retained. Grid bounds, parameter serialization, mixed links, window seams and beam transitions tested in CI. In-game verification still required.
+ 
 ## 0.5.4 — Catalog Cleanup
 - Twelve redundant or specialized forms are retired from creative tabs and stonecutting recipes: wall_screen, wall_half, brace_long, corner, display_plinth, garden_pedestal, floor_molding, picture_rail, arcade_crown, roof_cap, sill_deep, roof_terrace.
 - 117 active forms across 36 materials (4212 catalog variants), 21 legacy forms retained. Existing registered IDs, models, loot and saved structures are preserved. Replacement forms are not exact geometric substitutes in every case; no automatic conversion of existing blocks.

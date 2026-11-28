@@ -66,7 +66,19 @@ public final class BuildingControls {
             if(!(hit instanceof BlockHitResult blockHit)||hit.getType()!=HitResult.Type.BLOCK||!blockHit.getBlockPos().equals(pos))return;
             var rotation=packet.reverse()?BlockRotation.COUNTERCLOCKWISE_90:BlockRotation.CLOCKWISE_90;
             var state=world.getBlockState(pos);
-            if(world.getBlockEntity(pos) instanceof PositionedEntity e && e.source()!=null){
+            if(world.getBlockEntity(pos) instanceof ConstructorEntity design){
+                if(!p.isCreative())return;
+                int turns=packet.reverse()?3:1;
+                if(design.spec()!=null){
+                    var next=design.spec().rotate(turns*2);
+                    var mesh=UniversalGeometry.build(next,UniversalLinks.neighbors(world,pos));
+                    if(world.doesNotIntersectEntities(null,ConstructorEntity.collision(mesh.all()).offset(pos.getX(),pos.getY(),pos.getZ())))
+                        design.preset(next,design.material(),design.glassColor(),mesh);
+                }else{
+                    long[] grid=design.grid();for(int i=0;i<turns;i++)grid=GridGeometry.rotate(grid);
+                    if(world.doesNotIntersectEntities(null,ConstructorEntity.collision(grid).offset(pos.getX(),pos.getY(),pos.getZ())))design.edit(grid,design.material());
+                }
+            }else if(world.getBlockEntity(pos) instanceof PositionedEntity e && e.source()!=null){
                 var next=e.source().rotate(rotation);
                 var geometry=PositionedEntity.geometry(next,e.alignment(),world,pos);
                 if(world.doesNotIntersectEntities(null,geometry.shape().offset(pos.getX(),pos.getY(),pos.getZ())))e.set(next,e.alignment());

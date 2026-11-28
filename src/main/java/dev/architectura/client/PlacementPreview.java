@@ -74,7 +74,7 @@ final class PlacementPreview {
                 if(client.player!=null&&client.player.isCreative()&&client.world!=null&&client.currentScreen==null
                     &&client.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK
                     &&client.world.getBlockEntity(hit.getBlockPos()) instanceof ConstructorEntity cell)
-                    client.setScreen(new ConstructorScreen(cell));
+                    client.setScreen(Screen.hasShiftDown()?new ConstructorScreen(cell):new UniversalScreen(cell));
             }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(PlacementPreview::render);

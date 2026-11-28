@@ -17,12 +17,19 @@ import java.util.List;
 
 public final class ConstructorEntity extends BlockEntity {
     private long[] grid=GridGeometry.full();
+    private long[] glass=new long[64];
+    private UniversalGeometry.Spec spec;
+    private int glassColor;
+    private List<GridGeometry.Face> glassFaces=List.of();
     private Identifier material=Identifier.ofVanilla("stone");
     private VoxelShape shape=VoxelShapes.fullCube();
     private List<GridGeometry.Face> faces=GridGeometry.faces(grid);
     public ConstructorEntity(BlockPos pos,BlockState state){super(Architectura.CONSTRUCTOR_TYPE,pos,state);}
-    public long[] grid(){return grid.clone();}
+    public long[] grid(){long[] a=grid.clone();for(int i=0;i<a.length;i++)a[i]|=glass[i];return a;}
     public Identifier material(){return material;}
+    public UniversalGeometry.Spec spec(){return spec;}
+    public int glassColor(){return glassColor;}
+    public List<GridGeometry.Face> glassFaces(){return glassFaces;}
     public Block materialBlock(){
         Block b=Registries.BLOCK.get(material);
         return b==Blocks.AIR||b==Architectura.CONSTRUCTOR||b==Architectura.CELL||b==Architectura.POSITIONED?Blocks.STONE:b;
@@ -34,22 +41,43 @@ public final class ConstructorEntity extends BlockEntity {
         for(var b:GridGeometry.boxes(grid))out=VoxelShapes.union(out,VoxelShapes.cuboid(b.x()/16.0,b.y()/16.0,b.z()/16.0,b.X()/16.0,b.Y()/16.0,b.Z()/16.0));
         return out.simplify();
     }
-    private void rebuild(){shape=collision(grid);faces=GridGeometry.faces(grid);}
-    public void edit(long[] next,Identifier texture){
-        if(!GridGeometry.valid(next))return;
-        if(!java.util.Arrays.equals(grid,next)){grid=next.clone();rebuild();}
-        material=texture;markDirty();
+    private void rebuild(){shape=collision(grid());faces=GridGeometry.faces(grid);glassFaces=GridGeometry.faces(glass);}
+    private void sync(){
+        markDirty();
         if(world instanceof ServerWorld server){
             server.getChunkManager().markForUpdate(pos);
             server.updateNeighbors(pos,getCachedState().getBlock());
         }
     }
+    public void edit(long[] next,Identifier texture){
+        if(!GridGeometry.valid(next))return;
+        spec=null;grid=next.clone();glass=new long[64];material=texture;rebuild();sync();
+        if(world!=null)UniversalLinks.schedule(world,pos);
+    }
+    public void preset(UniversalGeometry.Spec next,Identifier texture,int color,UniversalGeometry.Mesh mesh){
+        spec=next;material=texture;glassColor=Math.max(0,Math.min(4,color));
+        grid=mesh.solid().clone();glass=mesh.glass().clone();rebuild();sync();
+        if(world!=null)UniversalLinks.schedule(world,pos);
+    }
+    public void refreshLinks(){
+        if(spec==null||!(world instanceof ServerWorld server))return;
+        var mesh=UniversalGeometry.build(spec,UniversalLinks.neighbors(world,pos));
+        if(java.util.Arrays.equals(grid,mesh.solid())&&java.util.Arrays.equals(glass,mesh.glass()))return;
+        if(!server.doesNotIntersectEntities(null,collision(mesh.all()).offset(pos.getX(),pos.getY(),pos.getZ())))return;
+        grid=mesh.solid();glass=mesh.glass();rebuild();sync();
+    }
     @Override protected void writeNbt(NbtCompound nbt,RegistryWrapper.WrapperLookup lookup){
         super.writeNbt(nbt,lookup);nbt.putLongArray("Grid",grid);nbt.putString("Material",material.toString());
+        nbt.putLongArray("Glass",glass);nbt.putInt("GlassColor",glassColor);
+        if(spec!=null)nbt.putIntArray("Universal",spec.data());
     }
     @Override protected void readNbt(NbtCompound nbt,RegistryWrapper.WrapperLookup lookup){
         super.readNbt(nbt,lookup);
-        long[] a=nbt.getLongArray("Grid");grid=GridGeometry.valid(a)?a:GridGeometry.full();
+        long[] a=nbt.getLongArray("Grid"),g=nbt.getLongArray("Glass");
+        spec=UniversalGeometry.Spec.read(nbt.getIntArray("Universal"));
+        glass=g.length==64?g:new long[64];grid=a.length==64?a:GridGeometry.full();
+        if(!GridGeometry.valid(grid())){grid=GridGeometry.full();glass=new long[64];spec=null;}
+        glassColor=Math.max(0,Math.min(4,nbt.getInt("GlassColor")));
         Identifier id=Identifier.tryParse(nbt.getString("Material"));
         material=id!=null&&Registries.BLOCK.containsId(id)?id:Identifier.ofVanilla("stone");rebuild();
     }

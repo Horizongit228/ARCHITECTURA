@@ -9,6 +9,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
+import net.minecraft.world.World;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.random.Random;
 
 public final class ConstructorBlock extends Block implements BlockEntityProvider {
     public ConstructorBlock(Settings settings){super(settings);}
@@ -18,5 +21,16 @@ public final class ConstructorBlock extends Block implements BlockEntityProvider
     @Override protected VoxelShape getOutlineShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){return geometry(world,pos);}
     @Override protected VoxelShape getCollisionShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){return geometry(world,pos);}
     @Override protected VoxelShape getCullingShape(BlockState state,BlockView world,BlockPos pos){return VoxelShapes.empty();}
+    @Override protected void onBlockAdded(BlockState state,World world,BlockPos pos,BlockState oldState,boolean notify){
+        super.onBlockAdded(state,world,pos,oldState,notify);
+        if(!oldState.isOf(this))UniversalLinks.schedule(world,pos);
+    }
+    @Override protected void onStateReplaced(BlockState state,World world,BlockPos pos,BlockState next,boolean moved){
+        super.onStateReplaced(state,world,pos,next,moved);
+        if(!next.isOf(this))UniversalLinks.schedule(world,pos);
+    }
+    @Override protected void scheduledTick(BlockState state,ServerWorld world,BlockPos pos,Random random){
+        if(world.getBlockEntity(pos) instanceof ConstructorEntity cell)cell.refreshLinks();
+    }
     @Override protected int getOpacity(BlockState state,BlockView world,BlockPos pos){return 0;}
 }

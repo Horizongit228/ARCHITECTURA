@@ -17,6 +17,12 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
         Sprite sprite=MinecraftClient.getInstance().getBlockRenderManager().getModel(entity.materialBlock().getDefaultState()).getParticleSprite();
         VertexConsumer vertices=consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(sprite.getAtlasId()));
         for(GridGeometry.Face face:entity.faces())draw(face,matrices.peek(),vertices,sprite,light,overlay);
+        if(!entity.glassFaces().isEmpty()){
+            var glass=new net.minecraft.block.Block[]{net.minecraft.block.Blocks.GLASS,net.minecraft.block.Blocks.BLUE_STAINED_GLASS,net.minecraft.block.Blocks.RED_STAINED_GLASS,net.minecraft.block.Blocks.GREEN_STAINED_GLASS,net.minecraft.block.Blocks.YELLOW_STAINED_GLASS}[entity.glassColor()];
+            Sprite pane=MinecraftClient.getInstance().getBlockRenderManager().getModel(glass.getDefaultState()).getParticleSprite();
+            var translucent=consumers.getBuffer(RenderLayer.getEntityTranslucent(pane.getAtlasId()));
+            for(GridGeometry.Face face:entity.glassFaces())draw(face,matrices.peek(),translucent,pane,light,overlay);
+        }
     }
     private static void draw(GridGeometry.Face f,MatrixStack.Entry entry,VertexConsumer out,Sprite sprite,int light,int overlay){
         float shade=f.axis()==1?(f.sign()>0?1f:.6f):f.axis()==0?.8f:.9f;
