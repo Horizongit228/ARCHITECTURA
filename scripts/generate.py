@@ -1,5 +1,5 @@
 """Generate Minecraft 1.21.1 assets and data from the same catalog used by Java."""
-import json, sys, pathlib, shutil, hashlib, struct, zlib, math
+import json, sys, pathlib, shutil, hashlib, struct, zlib, math, re
 from join_geometry import variants_for, surface_elements, ROOF_KINDS, SPATIAL_COUNT, window_frame_boxes, window_glass_boxes
 from functools import lru_cache
 root = pathlib.Path(sys.argv[1])
@@ -27,7 +27,7 @@ def write(path, data):
         ref="architectura:"+path.removeprefix("assets/architectura/models/").removesuffix(".json")
         key=compact(data)
         name=path.rsplit("/",1)[1]
-        is_variant=any(token in name for token in ("_auto_","_join_","_window_")) or name.endswith("_ns.json")
+        is_variant=bool(re.search(r"(?:_auto_(?:[0-9]+|(?:inner|outer)_(?:left|right)|straight)|_join_[0-9]+|_window_[0-9]+|_ns)\.json$",name))
         if is_variant:
             canonical=material_models.get(key)
             if canonical is None:
