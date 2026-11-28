@@ -78,6 +78,8 @@ public class UniversalGeometryTest {
             }
             check(sloped,"non-axis-aligned surface");
         }
+        var round=s(3,0,0,10,16);
+        check(dev.architectura.SmoothGeometry.mesh(round,UniversalGeometry.base(round)).size()==34,"32-sided column");
         System.out.println("Smooth polygon geometry tests passed");
         System.out.println("Advanced seam, gutter, vertical column and topology tests passed");
         System.out.println("Universal parametric geometry tests passed");

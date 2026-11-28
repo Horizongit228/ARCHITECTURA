@@ -53,9 +53,18 @@ public final class SmoothGeometry {
         if(s==null||s.align()!=0||GridGeometry.count(mesh.glass())!=0)return List.of();
         boolean diag=s.angle()%2==1&&(s.kind()==UniversalGeometry.WALL||s.kind()==UniversalGeometry.BORDER||s.kind()==UniversalGeometry.BEAM);
         boolean roof=s.kind()==UniversalGeometry.ROOF&&s.angle()%2==0;
-        if(!diag&&!roof)return List.of();
+        boolean column=s.kind()==UniversalGeometry.COLUMN&&s.style()==0;
+        if(!diag&&!roof&&!column)return List.of();
         if(!Arrays.equals(mesh.solid(),UniversalGeometry.base(s).solid()))return List.of();
         double angle=s.angle()*Math.PI/4,c=Math.cos(angle),sn=Math.sin(angle);
+        if(column){
+            List<V> a=new ArrayList<>(),b=new ArrayList<>();double radius=s.width()/32.0;
+            for(int i=0;i<32;i++){
+                double theta=2*Math.PI*i/32,x=.5+radius*Math.cos(theta),z=.5+radius*Math.sin(theta);
+                a.add(new V(x,0,z));b.add(new V(x,s.height()/16.0,z));
+            }
+            return prism(a,b);
+        }
         if(diag){
             double w=s.width()/32.0;
             List<P> poly=List.of(new P(0,0),new P(1,0),new P(1,1),new P(0,1));

@@ -157,8 +157,7 @@ final class PlacementPreview {
         var cam=context.camera().getPos();var m=context.matrixStack();var consumers=context.consumers();
         double x=pos.getX()-cam.x,y=pos.getY()-cam.y,z=pos.getZ()-cam.z;
         if(mode==2&&allowed){m.push();m.translate(x,y,z);
-            if(!cachedSmooth.isEmpty())ConstructorRenderer.renderSmooth(cachedSmooth,net.minecraft.block.Blocks.OAK_PLANKS,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
-            else ConstructorRenderer.renderMesh(cachedSolidFaces,cachedGlassFaces,net.minecraft.block.Blocks.OAK_PLANKS,0,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
+            ConstructorRenderer.renderFramePreview(cachedSolidFaces,cachedGlassFaces,cachedSmooth,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
             m.pop();}
         var lines=consumers.getBuffer(RenderLayer.getLines());
         WorldRenderer.drawShapeOutline(m,lines,cachedPlan.shape(),x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);

@@ -324,11 +324,29 @@ ru["itemGroup.architectura.interiors"]="ARCHITECTURA | Архив: интерь�
 en["item.architectura.architect_tablet"]="Retired tablet (inactive)"
 ru["item.architectura.architect_tablet"]="Устаревший планшет (неактивен)"
 write("assets/architectura/models/item/architect_tablet.json",{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/paper"}})
+# Original unpainted frame material: light wooden lattice and bronze joints.
+def frame_surface():
+    def chunk(name,data):return struct.pack(">I",len(data))+name+data+struct.pack(">I",zlib.crc32(name+data)&0xffffffff)
+    rows=[]
+    for y in range(16):
+        row=bytearray([0])
+        for x in range(16):
+            wood=(169,129,78)
+            grain=((x*7+y*11+x*y*3)%17)-8
+            col=tuple(max(0,min(255,c+grain)) for c in wood)
+            if x%8 in (0,1) or y%8 in (0,1):col=(104,77,49)
+            elif x%8 in (2,7) or y%8 in (2,7):col=(205,166,107)
+            if x%8==1 and y%8==1:col=(225,187,115)
+            row.extend((*col,255))
+        rows.append(bytes(row))
+    p=root/"assets/architectura/textures/block/frame_surface.png";p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",16,16,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
+frame_surface()
 for frame in frames:
     name="frame_"+frame["id"]
     en["item.architectura."+name]="Frame: "+frame["en"]
     ru["item.architectura."+name]="Каркас: "+frame["ru"]
-    write("assets/architectura/models/item/"+name+".json",{"parent":"architectura:block/oak_planks_"+frame["model"]})
+    write("assets/architectura/models/item/"+name+".json",{"parent":"architectura:block/oak_planks_"+frame["model"],"textures":{"all":"architectura:block/frame_surface","particle":"architectura:block/frame_surface"}})
     if frame["id"]=="wall":
         write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":["SSS","S S","SSS"],"key":{"S":{"item":"minecraft:stick"}},"result":{"id":"architectura:"+name,"count":8}})
     else:

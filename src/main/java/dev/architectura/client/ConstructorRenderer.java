@@ -19,7 +19,7 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
     public ConstructorRenderer(BlockEntityRendererFactory.Context context){}
     @Override public void render(ConstructorEntity entity,float tickDelta,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
         var material=entity.materialBlock();
-        Surface[] surfaces=surfaces(material,entity);
+        Surface[] surfaces=entity.isFrame()&&!entity.painted()?frameSurfaces():surfaces(material,entity);
         if(!entity.smoothFaces().isEmpty())drawSmooth(entity.smoothFaces(),surfaces,matrices,consumers,light,overlay);
         else for(GridGeometry.Face face:entity.faces())if(!covered(entity,face,false)){
             Surface s=surfaces[side(face.axis(),face.sign()).ordinal()];
@@ -45,6 +45,21 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
     }
     private record Surface(Sprite sprite,RenderLayer layer,int color){}
     private static Direction side(int axis,int sign){return axis==0?(sign>0?Direction.EAST:Direction.WEST):axis==1?(sign>0?Direction.UP:Direction.DOWN):(sign>0?Direction.SOUTH:Direction.NORTH);}
+    private static Surface[] frameSurfaces(){
+        var sprite=MinecraftClient.getInstance().getSpriteAtlas(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).apply(dev.architectura.Architectura.id("block/frame_surface"));
+        Surface[] out=new Surface[6];
+        java.util.Arrays.fill(out,new Surface(sprite,RenderLayer.getEntityCutoutNoCull(sprite.getAtlasId()),0xffffff));
+        return out;
+    }
+    public static void renderFramePreview(java.util.List<GridGeometry.Face> solid,java.util.List<GridGeometry.Face> glass,java.util.List<dev.architectura.SmoothGeometry.Face> smooth,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
+        var surfaces=frameSurfaces();
+        if(!smooth.isEmpty())drawSmooth(smooth,surfaces,matrices,consumers,light,overlay);
+        else for(var face:solid){
+            var surface=surfaces[side(face.axis(),face.sign()).ordinal()];
+            draw(face,matrices.peek(),consumers.getBuffer(surface.layer()),surface.sprite(),light,overlay,surface.color());
+        }
+        if(!glass.isEmpty())renderMesh(java.util.List.of(),glass,net.minecraft.block.Blocks.OAK_PLANKS,0,matrices,consumers,light,overlay);
+    }
     private static Surface[] surfaces(Block block,ConstructorEntity entity){
         var client=MinecraftClient.getInstance();var state=block.getDefaultState();
         var model=client.getBlockRenderManager().getModel(state);
