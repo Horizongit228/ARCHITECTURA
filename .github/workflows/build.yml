@@ -38,20 +38,21 @@ jobs:
                           assert p in names, p
                           json.loads(z.read(p))
                       states=json.loads(z.read(f'assets/architectura/blockstates/{n}.json'))['variants']
-                      assert len(states)==(64 if s.get('connectionWidth') else 4), n
+                      assert len(states)==(20 if s.get('joinProfile')=='roof' else 64 if s.get('connectionWidth') or s.get('joinProfile') else 4), n
                       for variant in states.values():
                           model=variant['model'].split(':',1)[1]
                           assert f'assets/architectura/models/{model}.json' in names, model
                       if 'smooth' in s:
                           data=json.loads(z.read(f'assets/architectura/models/block/{n}.json'))
                           assert data['elements'][0]['rotation']==s['smooth']['rotation'], n
-              for p in ['dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
+                          assert all(0<=u<=16 for face in data['elements'][0]['faces'].values() for u in face['uv']), n
+              for p in ['architectura_joins.json','dev/architectura/AdaptiveJoinBlock.class','dev/architectura/RoofJoinBlock.class','dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
                   assert p in names, p
           print('Verified',jar)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.3.0-fabric-1.21.1
+          name: ARCHITECTURA-0.3.1-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

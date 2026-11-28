@@ -1,6 +1,14 @@
-# ARCHITECTURA 0.3.0 — Precision Architecture
+# ARCHITECTURA 0.3.1 — Universal Connections
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.3.1: Universal Connections
+- 34 additional forms have generated join states across 32 materials. Frames, railings, lattice, benches, shelves, trim, beams and roofs update when matching neighboring forms are placed or removed.
+- Tables suppress legs on shared edges; cabinets close side gaps. Full-width slabs already meet and keep their original silhouette.
+- Roofs use stair-like inner/outer corners for perpendicular matching roof pieces. Smooth straight sections retain rotated panels, while automatically generated corners are voxel approximations.
+- Exterior-only greedy meshing removes hidden/coplanar duplicate faces from box-based models, including older forms. Smooth panels use bounded UVs, no ambient occlusion and fitted dimensions.
+- Join collision geometry is generated from the same shapes as the models. Existing IDs and miniature data remain supported; hammer or replace old blocks to refresh join states.
+- Connections are same-shape (any material) for new profiles. Individual columns, arches, chairs and ornaments remain fixed; not every object should deform into an intersection. Multipart cells retain isolated miniature geometry. No in-game testing has been performed.
 
 ## 0.3.0: Precision Architecture
 - 8 smooth rotated-element forms (256 material variants): roof panels at 45° and 22.5°, reversed slopes, diagonal walls/panels/beams/braces. True planar visual slopes with voxel-approximated collision; not solid wedge blocks.

@@ -20,6 +20,7 @@ def generated = layout.buildDirectory.dir('generated/architecture')
 tasks.register('generateArchitecture', Exec) {
     inputs.file('src/main/resources/architectura_catalog.json')
     inputs.file('scripts/generate.py')
+    inputs.file('scripts/join_geometry.py')
     outputs.dir(generated)
     commandLine(System.getenv('PYTHON') ?: 'python3', 'scripts/generate.py', generated.get().asFile.absolutePath)
 }

@@ -1,5 +1,7 @@
 """Generate Minecraft 1.21.1 assets and data from the same catalog used by Java."""
 import json, sys, pathlib, shutil
+from join_geometry import variants_for, surface_elements, ROOF_KINDS
+from functools import lru_cache
 root = pathlib.Path(sys.argv[1])
 catalog = json.loads(pathlib.Path("src/main/resources/architectura_catalog.json").read_text(encoding="utf-8"))
 if root.exists():
@@ -33,9 +35,23 @@ def wall_boxes(width, height, mask, facing):
     center=[[a,0,a,b,height,b]]
     arms=[[a,0,0,b,height,a],[b,0,a,16,height,b],[a,0,b,b,height,16],[0,0,a,a,height,b]]
     return center+[arm for i,arm in enumerate(arms) if mask & (1<<i)]
+@lru_cache(maxsize=None)
+def mesh(key):
+    return surface_elements(key)
 def model_data(material, boxes):
     tex="minecraft:block/"+material["texture"]
-    return {"parent":"minecraft:block/block","textures":{"all":tex,"particle":tex},"elements":[{"from":b[:3],"to":b[3:],"faces":faces} for b in boxes]}
+    return {"parent":"minecraft:block/block","textures":{"all":tex,"particle":tex},"elements":mesh(tuple(tuple(b) for b in boxes))}
+def smooth_model(material,s):
+    data=model_data(material,s["boxes"])
+    e=dict(s["smooth"])
+    # Full-face UVs are deliberately bounded to the texture sprite.
+    e["faces"]={d:{"texture":"#all","uv":[0,0,16,16]} for d in faces}
+    e["shade"]=False
+    data["ambientocclusion"]=False
+    data["elements"]=[e]
+    return data
+join_data={s["id"]:variants_for(s) for s in catalog["shapes"] if s.get("joinProfile")}
+write("architectura_joins.json",join_data)
 for m in catalog["materials"]:
     for s in catalog["shapes"]:
         n=m["id"]+"_"+s["id"]
@@ -55,13 +71,31 @@ for m in catalog["materials"]:
                     target=model+("_join_"+str(mask) if mask else "_ns" if facing in ("east","west") else "")
                     variants[key]={"model":target}
             assert len(variants)==64
+        elif s.get("joinProfile"):
+            profile=s["joinProfile"]
+            variants={}
+            geo=join_data[s["id"]]
+            default="straight" if profile=="roof" else "0"
+            for variant,boxes in geo.items():
+                suffix="" if variant==default else "_auto_"+variant
+                data=smooth_model(m,s) if variant==default and "smooth" in s else model_data(m,boxes)
+                write("assets/architectura/models/block/"+n+suffix+".json",data)
+            for turn,f in enumerate(DIRECTIONS):
+                if profile=="roof":
+                    for variant in ROOF_KINDS:
+                        suffix="" if variant==default else "_auto_"+variant
+                        variants["facing="+f+",shape="+variant]={"model":model+suffix,**({"y":turn*90} if turn else {})}
+                else:
+                    for mask in range(16):
+                        local=((mask>>turn)|(mask<<(4-turn)))&15
+                        suffix="" if local==0 else "_auto_"+str(local)
+                        key="facing="+f+","+",".join(d+"="+str(bool(mask & (1<<i))).lower() for i,d in enumerate(DIRECTIONS))
+                        variants[key]={"model":model+suffix,**({"y":turn*90} if turn else {})}
         else:
             variants={"facing="+f:{"model":model,"y":r} if r else {"model":model} for f,r in (("north",0),("east",90),("south",180),("west",270))}
             data=model_data(m,s["boxes"])
             if "smooth" in s:
-                e=dict(s["smooth"])
-                e["faces"]=faces
-                data["elements"]=[e]
+                data=smooth_model(m,s)
             write("assets/architectura/models/block/"+n+".json",data)
         write("assets/architectura/blockstates/"+n+".json",{"variants":variants})
         write("assets/architectura/models/item/"+n+".json",{"parent":model})
