@@ -1,6 +1,11 @@
-# ARCHITECTURA 0.5.3 — Clean Junctions
+# ARCHITECTURA 0.5.4 — Catalog Cleanup
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.5.4 — Catalog Cleanup
+- Twelve redundant or specialized forms are retired from creative tabs and stonecutting recipes: wall_screen, wall_half, brace_long, corner, display_plinth, garden_pedestal, floor_molding, picture_rail, arcade_crown, roof_cap, sill_deep, roof_terrace.
+- 117 active forms across 36 materials (4212 catalog variants), 21 legacy forms retained. Existing registered IDs, models, loot and saved structures are preserved. Replacement forms are not exact geometric substitutes in every case; no automatic conversion of existing blocks.
+- Catalog regression checks and existing packaged-resource recipe checks cover the retirement.
 
 ## 0.5.3 — Clean Junctions
 - Merlon and open stair are hidden from creative tabs and recipes; old IDs remain registered.

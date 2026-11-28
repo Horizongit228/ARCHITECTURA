@@ -104,3 +104,11 @@ for s in (shapes["diagonal_wall"],shapes["diagonal_panel"],diag):
         area=sum((A-a)*(B-b) for a,b,A,B in rects)
         assert abs(area-(width**2+mask.bit_count()*width*(8*math.sqrt(2)-width/2)))<1e-7
 print("Smooth diagonal junction and matching border tests passed")
+
+# Catalog cleanup: preserve retired shapes while suppressing their recipes and creative entries.
+retired=["wall_screen","wall_half","brace_long","corner","display_plinth","garden_pedestal","floor_molding","picture_rail","arcade_crown","roof_cap","sill_deep","roof_terrace"]
+for sid in retired:
+    assert shapes[sid].get("legacy") is True,sid
+for sid in ("thin_wall","garden_wall","beam","pedestal","skirting","wall_molding","arch_center","roof_ridge","window_sill","low_slab","stone_border"):
+    assert not shapes[sid].get("legacy"),sid
+print("Catalog retirement checks passed")
