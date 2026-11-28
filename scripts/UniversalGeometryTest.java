@@ -60,7 +60,7 @@ public class UniversalGeometryTest {
         var disabled=new UniversalGeometry.Spec(0,4,16,16,0,0,0,false);
         check(!UniversalGeometry.connects(a,disabled,1,0,0),"disabled connection");
         long[] fixedBits=new long[4];
-        for(int y=0;y<6;y++)for(int u=2;u<5;u++){int i=u+16*y;fixedBits[i>>>6]|=1L<<(i&63);}
+        for(int y=0;y<6;y++)for(int cell=2;cell<5;cell++){int i=cell+16*y;fixedBits[i>>>6]|=1L<<(i&63);}
         var fixed=UniversalGeometry.Boundary.read(fixedBits);
         var adapted=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(1,0,0,a,fixed)));
         for(int y=0;y<16;y++)for(int z=0;z<16;z++)check(GridGeometry.get(adapted.solid(),15,y,z)==fixed.get(z,y),"legacy exact face");
