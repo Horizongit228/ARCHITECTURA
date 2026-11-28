@@ -7,6 +7,7 @@ import net.minecraft.util.shape.VoxelShapes;
 import dev.architectura.ArchitecturalBlock;
 import dev.architectura.ConstructorEntity;
 import dev.architectura.BuildingControls;
+import dev.architectura.Blueprints;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screen.Screen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -39,7 +40,11 @@ final class PlacementPreview {
         var editor=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.constructor",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_K,"category.architectura"));
         var rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.architectura"));
         var align=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.align",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_P,"category.architectura"));
+        var copy=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.blueprint_copy",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_B,"category.architectura"));
+        var paste=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.blueprint_paste",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_V,"category.architectura"));
         ClientTickEvents.END_CLIENT_TICK.register(client->{
+            while(copy.wasPressed())blueprint(client,false);
+            while(paste.wasPressed())blueprint(client,true);
             while(rotate.wasPressed()){
                 if(client.player==null||client.world==null||client.currentScreen!=null)continue;
                 var player=client.player;var c=BuildingControls.choice(player);
@@ -78,6 +83,12 @@ final class PlacementPreview {
             }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(PlacementPreview::render);
+    }
+    private static void blueprint(MinecraftClient client,boolean paste){
+        if(client.player!=null&&client.player.isCreative()&&client.currentScreen==null
+            &&client.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK
+            &&ClientPlayNetworking.canSend(Blueprints.Command.ID))
+            ClientPlayNetworking.send(new Blueprints.Command(hit.getBlockPos(),paste));
     }
     private static void change(MinecraftClient client,BuildingControls.Choice c){
         BuildingControls.set(client.player,c);

@@ -24,6 +24,10 @@ public class UniversalGeometryTest {
         var t=UniversalGeometry.build(thick,List.of(new UniversalGeometry.Neighbor(1,0,0,thin)));
         var u=UniversalGeometry.build(thin,List.of(new UniversalGeometry.Neighbor(-1,0,0,thick)));
         for(int y=0;y<16;y++)for(int z=0;z<16;z++)check(GridGeometry.get(t.solid(),15,y,z)==GridGeometry.get(u.solid(),0,y,z),"beam seam");
+        for(int width=1;width<=16;width++){
+            var wall=s(0,0,0,width,16);
+            check(GridGeometry.count(UniversalGeometry.base(wall).all())==width*16*16,"exact wall width "+width);
+        }
         System.out.println("Universal parametric geometry tests passed");
     }
 }

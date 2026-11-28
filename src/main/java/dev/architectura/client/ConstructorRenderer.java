@@ -21,8 +21,19 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
             var glass=new net.minecraft.block.Block[]{net.minecraft.block.Blocks.GLASS,net.minecraft.block.Blocks.BLUE_STAINED_GLASS,net.minecraft.block.Blocks.RED_STAINED_GLASS,net.minecraft.block.Blocks.GREEN_STAINED_GLASS,net.minecraft.block.Blocks.YELLOW_STAINED_GLASS}[entity.glassColor()];
             Sprite pane=MinecraftClient.getInstance().getBlockRenderManager().getModel(glass.getDefaultState()).getParticleSprite();
             var translucent=consumers.getBuffer(RenderLayer.getEntityTranslucent(pane.getAtlasId()));
-            for(GridGeometry.Face face:entity.glassFaces())draw(face,matrices.peek(),translucent,pane,light,overlay);
+            for(GridGeometry.Face face:entity.glassFaces())if(!coveredGlass(entity,face))draw(face,matrices.peek(),translucent,pane,light,overlay);
         }
+    }
+    private static boolean coveredGlass(ConstructorEntity entity,GridGeometry.Face face){
+        if(entity.getWorld()==null||!(face.sign()<0?face.plane()==0:face.plane()==16))return false;
+        int x=face.axis()==0?face.sign():0,y=face.axis()==1?face.sign():0,z=face.axis()==2?face.sign():0;
+        if(!(entity.getWorld().getBlockEntity(entity.getPos().add(x,y,z)) instanceof ConstructorEntity neighbor)||neighbor.glassColor()!=entity.glassColor())return false;
+        int p=face.sign()>0?0:15;
+        for(int u=face.u();u<face.U();u++)for(int v=face.v();v<face.V();v++){
+            boolean filled=switch(face.axis()){case 0->neighbor.glassAt(p,u,v);case 1->neighbor.glassAt(u,p,v);default->neighbor.glassAt(u,v,p);};
+            if(!filled)return false;
+        }
+        return true;
     }
     private static void draw(GridGeometry.Face f,MatrixStack.Entry entry,VertexConsumer out,Sprite sprite,int light,int overlay){
         float shade=f.axis()==1?(f.sign()>0?1f:.6f):f.axis()==0?.8f:.9f;

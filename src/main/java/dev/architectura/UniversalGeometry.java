@@ -28,17 +28,18 @@ public final class UniversalGeometry {
     public record Neighbor(int dx,int dy,int dz,Spec spec){}
     private record Offset(int x,int y,int z){}
     private static double sq(double x){return x*x;}
-    private static boolean between(double a,double b,double v){return v>=a&&v<b;}
+    private static boolean between(double a,double b,double v){return v>=a-1e-8&&v<b-1e-8;}
+    private static boolean centered(double v,double half){return between(-half,half,v);}
     private static boolean raw(Spec s,double x,double y,double z,boolean glass){
         double rad=s.angle*Math.PI/4, c=Math.cos(rad),sn=Math.sin(rad);
         double u=(x-8)*c+(z-8)*sn,v=-(x-8)*sn+(z-8)*c;
         double w=s.width/2.0,h=s.height,d=s.depth/2.0;
         if(glass&&s.kind!=WINDOW)return false;
         return switch(s.kind){
-            case WALL,BORDER->!glass&&Math.abs(v)<=w&&y<h;
-            case SLAB->!glass&&y<h&&Math.abs(u)<=w&&Math.abs(v)<d;
-            case BEAM->!glass&&Math.abs(v)<=w&&Math.abs(y-8)<=h/2;
-            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?Math.max(Math.abs(u),Math.abs(v))<w:Math.abs(u)+Math.abs(v)<=w*1.35);
+            case WALL,BORDER->!glass&&centered(v,w)&&y<h;
+            case SLAB->!glass&&y<h&&centered(u,w)&&centered(v,d);
+            case BEAM->!glass&&centered(v,w)&&centered(y-8,h/2);
+            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?Math.max(Math.abs(u),Math.abs(v))<w:Math.abs(u)+centered(v,w)*1.35);
             case WINDOW->{
                 double rim=Math.min(6,s.width),dep=Math.max(2,Math.min(12,s.depth))/2.0;
                 boolean aperture=Math.abs(u)<8&&y<h;
@@ -46,10 +47,10 @@ public final class UniversalGeometry {
                     (s.style==1&&Math.abs(u)<rim/2)||(s.style==2&&(Math.abs(u)<rim/2||Math.abs(y-h/2)<rim/2)));
                 yield glass?aperture&&!frame&&Math.abs(v)<1:frame&&Math.abs(v)<dep;
             }
-            case RAIL->!glass&&Math.abs(v)<=w&&(between(Math.max(0,h-2),h,y)||
+            case RAIL->!glass&&centered(v,w)&&(between(Math.max(0,h-2),h,y)||
                 (s.style>0&&between(h*.35,h*.35+2,y))||
                 (Math.abs(u-(u<0?-5:5))<1.25&&y<h&&Math.abs(v)<Math.min(1.5,w)));
-            case ROOF->!glass&&Math.abs(u)<d&&y<h&&y<=h*(s.style%2==0?(v+8)/16:(8-v)/16)
+            case ROOF->!glass&&centered(u,d)&&y<h&&y<=h*(s.style%2==0?(v+8)/16:(8-v)/16)
                 &&(s.style<2||y>=h*(s.style%2==0?(v+8)/16:(8-v)/16)-s.width);
             case ARCH->{
                 double r=Math.max(2,Math.min(8,h/2)), q=y-(h-r);
@@ -57,7 +58,7 @@ public final class UniversalGeometry {
                 yield !glass&&Math.abs(v)<d&&Math.abs(u)<=r&&y<h&&(q<=0||sq(u)+sq(q)<=sq(r))&&!opening;
             }
             case CORNICE->!glass&&y<h&&Math.abs(v)<Math.min(8,w+(s.style%2==0?y:h-y)*.4);
-            case CURVE->!glass&&y<h&&u>=0&&v>=0&&Math.abs(Math.sqrt(sq(u)+sq(v))-(8-w/2))<Math.max(.7,w/2);
+            case CURVE->!glass&&y<h&&u>=0&&v>=0&&Math.abs(Math.sqrt(sq(u)+sq(v))-(Math.max(1,d-w/2)))<Math.max(.7,w/2);
             case DOME->{
                 double distance=sq(u/Math.max(1,w))+sq(v/Math.max(1,d))+sq(y/h);
                 yield !glass&&distance<=1&&(s.style==0||distance>=Math.max(0,1-s.width/18.0));
@@ -151,9 +152,12 @@ public final class UniversalGeometry {
             double edgeT=t;
             if((ex==0&&x==0)||(ex==16&&x==15)||(ez==0&&z==0)||(ez==16&&z==15))edgeT=1;
             double w=(s.width+(endWidth-s.width)*edgeT)/2,h=s.height+(endHeight-s.height)*edgeT;
-            if(d>=w*w)continue;
+            boolean seam=false;
+            if((ex==0&&x==0)||(ex==16&&x==15)){if(!centered(z+.5-ez,endWidth/2))continue;seam=true;}
+            if((ez==0&&z==0)||(ez==16&&z==15)){if(!centered(x+.5-ex,endWidth/2))continue;seam=true;}
+            if(!seam&&d>=w*w)continue;
             for(int y=0;y<16;y++){
-                boolean fill=s.kind==BEAM?Math.abs(y+.5-8)<h/2:s.kind==RAIL?
+                boolean fill=s.kind==BEAM?centered(y+.5-8,h/2):s.kind==RAIL?
                     (y+.5<h&&(y+.5>=h-2||(s.style>0&&Math.abs(y+.5-h*.4)<1)||((t<.22||Math.abs(t-.65)<.12)&&d<2))):y+.5<h;
                 if(fill)GridGeometry.set(out,x,y,z,true);
             }

@@ -27,6 +27,7 @@ public final class ConstructorNetworking {
         @Override public Id<? extends CustomPayload> getId(){return ID;}
     }
     public static void init(){
+        Blueprints.init();
         PayloadTypeRegistry.playC2S().register(Preset.ID,Preset.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Preset.ID,(packet,context)->{
             var player=context.player();var world=player.getServerWorld();var p=packet.pos();

@@ -30,6 +30,7 @@ public final class ConstructorEntity extends BlockEntity {
     public UniversalGeometry.Spec spec(){return spec;}
     public int glassColor(){return glassColor;}
     public List<GridGeometry.Face> glassFaces(){return glassFaces;}
+    public boolean glassAt(int x,int y,int z){return GridGeometry.get(glass,x,y,z);}
     public Block materialBlock(){
         Block b=Registries.BLOCK.get(material);
         return b==Blocks.AIR||b==Architectura.CONSTRUCTOR||b==Architectura.CELL||b==Architectura.POSITIONED?Blocks.STONE:b;
