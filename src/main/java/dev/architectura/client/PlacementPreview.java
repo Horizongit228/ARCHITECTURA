@@ -13,6 +13,7 @@ import dev.architectura.TabletDesign;
 import dev.architectura.TabletNetworking;
 import dev.architectura.UniversalGeometry;
 import dev.architectura.UniversalLinks;
+import dev.architectura.UniversalPlacement;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.TypedActionResult;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -137,7 +138,7 @@ final class PlacementPreview {
     }
     private static void render(WorldRenderContext context){
         var client=MinecraftClient.getInstance();
-        if(client.world==null){lastKey=null;cachedMesh=null;cachedShape=null;cachedSolidFaces=null;cachedGlassFaces=null;neighborCache.clear();return;}
+        if(client.world==null){lastKey=null;cachedPlan=null;cachedSolidFaces=null;cachedGlassFaces=null;return;}
         if(mode==0||client.player==null||client.currentScreen!=null
             ||context.matrixStack()==null||context.consumers()==null
             ||!(client.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return;
@@ -171,42 +172,30 @@ final class PlacementPreview {
             matrices.pop();
         }else WorldRenderer.drawShapeOutline(matrices,lines,shape,x,y,z,r,g,b,.85f,false);
     }
-    private record PreviewKey(net.minecraft.world.World world,BlockPos pos,TabletDesign.Design design,java.util.List<UniversalGeometry.Neighbor> neighbors){}
+    private record PreviewKey(net.minecraft.world.World world,BlockPos pos,TabletDesign.Design design,long tick){}
     private static PreviewKey lastKey;
-    private static UniversalGeometry.Mesh cachedMesh;
-    private static VoxelShape cachedShape;
+    private static UniversalPlacement.Plan cachedPlan;
     private static java.util.List<dev.architectura.GridGeometry.Face> cachedSolidFaces,cachedGlassFaces;
-    private record NeighborPreview(UniversalGeometry.Spec spec,java.util.List<UniversalGeometry.Neighbor> links,VoxelShape shape){}
-    private static final java.util.Map<BlockPos,NeighborPreview> neighborCache=new java.util.HashMap<>();
     private static void renderTablet(WorldRenderContext context,MinecraftClient client,BlockHitResult hit){
         var pos=hit.getBlockPos().offset(hit.getSide());var design=TabletDesign.read(client.player.getMainHandStack());
-        var neighbors=UniversalLinks.neighbors(client.world,pos);
-        var key=new PreviewKey(client.world,pos,design,neighbors);
+        var key=new PreviewKey(client.world,pos,design,client.world.getTime());
         if(!key.equals(lastKey)){
-            lastKey=key;cachedMesh=UniversalGeometry.build(design.spec(),neighbors);cachedShape=ConstructorEntity.collision(cachedMesh.all());
-            cachedSolidFaces=dev.architectura.GridGeometry.faces(cachedMesh.solid());cachedGlassFaces=dev.architectura.GridGeometry.faces(cachedMesh.glass());neighborCache.clear();
+            lastKey=key;cachedPlan=UniversalPlacement.calculate(client.world,pos,design.spec());
+            cachedSolidFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().solid());
+            cachedGlassFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().glass());
         }
-        boolean allowed=client.player.isCreative()&&client.world.isChunkLoaded(pos)&&!client.world.isOutOfHeightLimit(pos)
-            &&client.world.getWorldBorder().contains(pos)&&client.player.canModifyAt(client.world,pos)&&client.world.getBlockState(pos).isAir()
-            &&client.world.doesNotIntersectEntities(null,cachedShape.offset(pos.getX(),pos.getY(),pos.getZ()));
+        boolean allowed=client.player.isCreative()&&UniversalPlacement.allowed(client.world,client.player,pos,cachedPlan,false);
         var cam=context.camera().getPos();var m=context.matrixStack();var consumers=context.consumers();
         double x=pos.getX()-cam.x,y=pos.getY()-cam.y,z=pos.getZ()-cam.z;
         if(mode==2&&allowed){m.push();m.translate(x,y,z);
             ConstructorRenderer.renderMesh(cachedSolidFaces,cachedGlassFaces,net.minecraft.registry.Registries.BLOCK.get(design.material()),design.glass(),m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
             m.pop();}
         var lines=consumers.getBuffer(RenderLayer.getLines());
-        WorldRenderer.drawShapeOutline(m,lines,cachedShape,x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);
-        if(allowed)for(var n:neighbors){
-            if(!UniversalGeometry.connects(design.spec(),n.spec(),n.dx(),n.dy(),n.dz()))continue;
-            var q=pos.add(n.dx(),n.dy(),n.dz());
-            var links=new java.util.ArrayList<>(UniversalLinks.neighbors(client.world,q));
-            links.add(new UniversalGeometry.Neighbor(-n.dx(),-n.dy(),-n.dz(),design.spec()));
-            var cached=neighborCache.get(q);
-            if(cached==null||!cached.spec().equals(n.spec())||!cached.links().equals(links)){
-                var next=UniversalGeometry.build(n.spec(),links);
-                cached=new NeighborPreview(n.spec(),java.util.List.copyOf(links),ConstructorEntity.collision(next.all()));neighborCache.put(q,cached);
-            }
-            WorldRenderer.drawShapeOutline(m,lines,cached.shape(),q.getX()-cam.x,q.getY()-cam.y,q.getZ()-cam.z,.25f,.75f,1f,.55f,false);
+        WorldRenderer.drawShapeOutline(m,lines,cachedPlan.shape(),x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);
+        if(allowed)for(var change:cachedPlan.changes()){
+            var q=change.pos();
+            WorldRenderer.drawShapeOutline(m,lines,change.shape(),q.getX()-cam.x,q.getY()-cam.y,q.getZ()-cam.z,.25f,.75f,1f,.55f,false);
         }
     }
+
 }

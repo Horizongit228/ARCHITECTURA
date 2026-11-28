@@ -61,8 +61,8 @@ final class UniversalScreen extends Screen{
     }
     private Text t(String k){return Text.translatable("screen.architectura."+k);}
     private ButtonWidget button(Text label,int x,int y,int width,Runnable action){
-        return addDrawableChild(new ButtonWidget(x,y,width,rowHeight-2,label,b->action.run(),ButtonWidget.DEFAULT_NARRATION_SUPPLIER){
-            @Override protected void renderWidget(DrawContext c,int mx,int my,float delta){
+        return addDrawableChild(new ButtonWidget(x,y,width,rowHeight-2,label,b->action.run(),supplier->supplier.get()){
+            @Override public void renderWidget(DrawContext c,int mx,int my,float delta){
                 boolean highlighted=isHovered()||isFocused();
                 boolean primary=this==apply;
                 int x=getX(),y=getY(),w=getWidth(),h=getHeight();
@@ -98,14 +98,14 @@ final class UniversalScreen extends Screen{
         return addDrawableChild(new SliderWidget(x,y,panel,rowHeight-2,Text.empty(),(v-1)/15.0){
             @Override protected void updateMessage(){setMessage(Text.translatable("screen.architectura."+key,1+(int)Math.round(value*15)));}
             @Override protected void applyValue(){update.accept(1+(int)Math.round(value*15));updateMessage();}
-            @Override protected void renderWidget(DrawContext c,int mx,int my,float delta){
+            @Override public void renderWidget(DrawContext c,int mx,int my,float delta){
                 int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-                c.fill(x,y,x+w,y+h,0xff405766);
+                c.fill(x,y,x+w,y+h,active?0xff405766:0xff293844);
                 c.fill(x+1,y+1,x+w-1,y+h-1,0xff172732);
                 int fill=(int)Math.round((w-4)*value);
-                c.fill(x+2,y+2,x+2+fill,y+h-2,0xff28554f);
+                c.fill(x+2,y+2,x+2+fill,y+h-2,active?0xff28554f:0xff22303b);
                 int knob=x+2+(int)Math.round((w-8)*value);
-                c.fill(knob,y+2,knob+4,y+h-2,0xff73cbb9);
+                c.fill(knob,y+2,knob+4,y+h-2,active?0xff73cbb9:0xff516471);
                 c.drawCenteredTextWithShadow(textRenderer,getMessage(),x+w/2,y+(h-8)/2,0xfff0f7f6);
             }
         });

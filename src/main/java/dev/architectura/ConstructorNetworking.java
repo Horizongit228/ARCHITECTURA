@@ -40,11 +40,12 @@ public final class ConstructorNetworking {
             if(packet.paint()&&player.getOffHandStack().getItem() instanceof BlockItem item
                 &&item.getBlock()!=Architectura.CONSTRUCTOR&&item.getBlock()!=Architectura.CELL&&item.getBlock()!=Architectura.POSITIONED)
                 material=Registries.BLOCK.getId(item.getBlock());
-            var mesh=UniversalGeometry.build(spec,UniversalLinks.neighbors(world,p));
-            if(!world.doesNotIntersectEntities(null,ConstructorEntity.collision(mesh.all()).offset(p.getX(),p.getY(),p.getZ()))){
+            var plan=UniversalPlacement.calculate(world,p,spec);
+            if(!UniversalPlacement.allowed(world,player,p,plan,true)){
                 player.sendMessage(Text.translatable("message.architectura.constructor_blocked"),true);return;
             }
-            cell.preset(spec,material,packet.glassColor(),mesh);
+            cell.preset(spec,material,packet.glassColor(),plan.mesh());
+            UniversalPlacement.applyNeighbors(world,plan);
             player.sendMessage(Text.translatable("message.architectura.constructor_saved"),true);
         });
         PayloadTypeRegistry.playC2S().register(Edit.ID,Edit.CODEC);

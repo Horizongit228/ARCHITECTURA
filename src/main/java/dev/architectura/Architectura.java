@@ -80,6 +80,7 @@ public final class Architectura implements ModInitializer {
         TABLET=Registry.register(Registries.ITEM,id("architect_tablet"),new TabletItem(new Item.Settings().maxCount(1)));
         TabletNetworking.init();
         ConstructorNetworking.init();
+        UniversalLinks.init();
         BuildingControls.init();
         // Keep old item IDs inert for save compatibility. No use behavior, recipes or creative entries.
         for(String legacy:new String[]{"precision_chisel","micro_chisel","positioner","scaler","architect_hammer","material_brush"})

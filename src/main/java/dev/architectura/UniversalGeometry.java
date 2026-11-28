@@ -69,7 +69,7 @@ public final class UniversalGeometry {
                 yield !glass&&n<=1&&n>=Math.max(0,1-s.width/12.0);
             }
             case STAIR->!glass&&centered(u,d)&&y<Math.min(h,Math.ceil((v+8)/(16.0/(s.style+2)))*h/(s.style+2));
-            case GUTTER->!glass&&centered(v,w)&&y<h&&(y<Math.min(2,h)||Math.abs(v)>=Math.max(0,w-1.5));
+            case GUTTER->!glass&&centered(v,Math.max(3,s.width)/2.0)&&y<h&&(y<Math.min(2,h)||!centered(v,Math.max(1,Math.max(3,s.width)-2)/2.0));
             case BUTTRESS->!glass&&centered(u,w)&&y<h&&v>=-d&&v<d*(1-y/h);
             case LATTICE->!glass&&y<h&&centered(v,d/4)&&(Math.abs(u)>=7||y<1||y>=h-1||Math.floorMod((int)Math.floor(u+8),(s.style+3))<Math.min(2,s.width)||Math.floorMod((int)y,s.style+3)<1);
             case ARCH_RING->!glass&&centered(v,d)&&y<h&&Math.abs(Math.sqrt(sq(u)+sq(y))-(Math.min(h,8)-s.width/2.0))<=s.width/2.0;
@@ -101,75 +101,178 @@ public final class UniversalGeometry {
         if(GridGeometry.count(a)+GridGeometry.count(b)==0)GridGeometry.set(a,7,0,7,true);
         Mesh m=new Mesh(a,b);Offset o=offset(s,m.all());return new Mesh(shift(a,o),shift(b,o));
     }
-    private static int family(int k){return k==WALL||k==BORDER?1:k==BEAM?2:k==RAIL?3:k==WINDOW?4:0;}
+    private static int family(int k){return k==WALL||k==BORDER?1:k==BEAM?2:k==RAIL?3:k==WINDOW?4:k==GUTTER?5:k==COLUMN?6:0;}
     private static boolean axis(Spec s,int dx,int dz){
         return Math.abs(Math.cos(s.angle*Math.PI/4)*dz-Math.sin(s.angle*Math.PI/4)*dx)<1e-6;
     }
     public static boolean connects(Spec a,Spec b,int dx,int dy,int dz){
         if(!a.auto||!b.auto||family(a.kind)==0||family(a.kind)!=family(b.kind)||Math.abs(dx)>1||Math.abs(dy)>1||Math.abs(dz)>1||(dx==0&&dy==0&&dz==0))return false;
+        if(a.kind==COLUMN)return dx==0&&dz==0&&dy!=0&&a.height==16&&b.height==16&&a.style==b.style;
         if(a.kind==WINDOW){
-            if(a.angle%4!=b.angle%4||a.angle%2!=0||a.align!=b.align||a.width!=b.width||a.depth!=b.depth||a.height!=b.height||a.style!=0||b.style!=0)return false;
-            if(dy!=0)return dx==0&&dz==0&&a.height==16&&a.align<=4;
-            return Math.abs(dx)+Math.abs(dz)==1&&axis(a,dx,dz);
+            if(a.angle%4!=b.angle%4||a.angle%2!=0||a.width!=b.width||a.depth!=b.depth||a.height!=b.height||a.style!=0||b.style!=0)return false;
+            if(dy!=0)return dx==0&&dz==0&&a.height==16&&a.align<=4&&b.align<=4&&sameWindowPlane(a,b);
+            return Math.abs(dx)+Math.abs(dz)==1&&axis(a,dx,dz)&&sameWindowPlane(a,b);
         }
         if(dy!=0||a.align>=5||b.align>=5)return false;
-        if(a.kind!=BEAM&&a.height!=b.height)return false;
-        // A diagonal neighbor must actually point along the diagonal; do not
-        // join unrelated parallel diagonal runs just because corners touch.
-        if(dx!=0&&dz!=0)return a.align==0&&b.align==0&&(axis(a,dx,dz)&&axis(b,dx,dz));
-        return true;
+        if(a.kind==RAIL&&a.style!=b.style)return false;
+        boolean aa=axis(a,dx,dz),bb=axis(b,dx,dz);
+        if(dx!=0&&dz!=0){
+            // Corner contacts are only meaningful for diagonal pieces. A
+            // perpendicular diagonal can form a turn, not a parallel run.
+            return a.align==0&&b.align==0&&(a.angle%2==1&&b.angle%2==1)&&(aa||bb);
+        }
+        // Side-by-side parallel runs are independent; a perpendicular piece
+        // or a straight-to-diagonal transition can connect via the face.
+        return aa||bb;
+    }
+    private static boolean sameWindowPlane(Spec a,Spec b){
+        if(a.align>=5||b.align>=5)return false;
+        return a.angle%4==0?Math.abs(center(a)[1]-center(b)[1])<1e-8:Math.abs(center(a)[0]-center(b)[0])<1e-8;
     }
     private static double[] center(Spec s){
         var m=base(s);var boxes=GridGeometry.boxes(m.all());int x=16,z=16,X=0,Z=0;
         for(var b:boxes){x=Math.min(x,b.x());z=Math.min(z,b.z());X=Math.max(X,b.X());Z=Math.max(Z,b.Z());}
         return new double[]{(x+X)/2.0,(z+Z)/2.0};
     }
+    private static double width(Spec s){return s.kind==GUTTER?Math.max(3,s.width):s.width;}
+    private record Port(double x,double z,double width,double height,int dx,int dz,boolean connected){}
+    private static Port port(Spec s,Neighbor n,double[] c){
+        double[] nc=center(n.spec);double ex,ez;
+        if(n.dx!=0&&n.dz!=0){ex=n.dx>0?16:0;ez=n.dz>0?16:0;}
+        else if(n.dx!=0){ex=n.dx>0?16:0;ez=(c[1]+nc[1])/2;}
+        else{ex=(c[0]+nc[0])/2;ez=n.dz>0?16:0;}
+        return new Port(ex,ez,(width(s)+width(n.spec))/2,(s.height+n.spec.height)/2.0,n.dx,n.dz,true);
+    }
+    private static Port tail(Spec s,double[] c,Port connected){
+        double rad=s.angle*Math.PI/4,dx=Math.cos(rad),dz=Math.sin(rad);
+        // Keep the unconnected end on the selected axis, not the opposite
+        // of a possibly perpendicular neighbor's face.
+        if(dx*(connected.x-c[0])+dz*(connected.z-c[1])>=-1e-8){dx=-dx;dz=-dz;}
+        double t=1000;
+        if(dx>1e-8)t=Math.min(t,(16-c[0])/dx);if(dx< -1e-8)t=Math.min(t,c[0]/-dx);
+        if(dz>1e-8)t=Math.min(t,(16-c[1])/dz);if(dz< -1e-8)t=Math.min(t,c[1]/-dz);
+        if(t<1e-8||t>=1000)return null;
+        return new Port(c[0]+dx*t,c[1]+dz*t,width(s),s.height,0,0,false);
+    }
     public static Mesh build(Spec s,List<Neighbor> neighbors){
         if(!s.valid())throw new IllegalArgumentException("Invalid preset");
         List<Neighbor> links=new ArrayList<>();for(var n:neighbors)if(connects(s,n.spec,n.dx,n.dy,n.dz))links.add(n);
         if(links.isEmpty())return base(s);
         if(s.kind==WINDOW)return window(s,links);
-        // Preserve the exact profile along a homogeneous straight run,
-        // instead of rasterizing a series of rounded endpoint arms.
-        if(links.stream().allMatch(n->n.dy==0&&axis(s,n.dx,n.dz)&&n.spec.width==s.width&&n.spec.height==s.height&&n.spec.align==s.align&&n.spec.style==s.style&&axis(n.spec,n.dx,n.dz)))return base(s);
+        if(s.kind==COLUMN)return column(s,links);
         double[] c=center(s);
-        long[] out=new long[64];
-        for(var n:links){
-            double[] nc=center(n.spec);double ex,ez;
-            // Each pair uses the same face coordinate even when both are
-            // shifted or have different thicknesses.
-            if(n.dx!=0&&n.dz!=0){ex=n.dx>0?16:0;ez=n.dz>0?16:0;}
-            else if(n.dx!=0){ex=n.dx>0?16:0;ez=(c[1]+nc[1])/2;}
-            else{ex=(c[0]+nc[0])/2;ez=n.dz>0?16:0;}
-            arm(out,s,c[0],c[1],ex,ez,(s.width+n.spec.width)/2.0,(s.height+n.spec.height)/2.0);
-            // A single neighbor forms a straight run, rather than a false corner.
-            if(links.size()==1){
-                double vx=ex-c[0],vz=ez-c[1],t=1000;
-                if(vx>1e-8)t=Math.min(t,c[0]/vx);if(vx< -1e-8)t=Math.min(t,(16-c[0])/-vx);
-                if(vz>1e-8)t=Math.min(t,c[1]/vz);if(vz< -1e-8)t=Math.min(t,(16-c[1])/-vz);
-                if(t<1000)arm(out,s,c[0],c[1],c[0]-vx*t,c[1]-vz*t,s.width,s.height);
+        List<Port> ports=new ArrayList<>();
+        for(var n:links)ports.add(port(s,n,c));
+        if(ports.size()==1){Port extra=tail(s,c,ports.get(0));if(extra!=null)ports.add(extra);}
+        // Exact native straight profiles do not become rounded or stepped
+        // just because another identical piece is adjacent. Face ports are
+        // still enforced below for cardinal links to match junction ends.
+        boolean straight=links.stream().allMatch(n->n.dy==0&&axis(s,n.dx,n.dz)&&n.spec.width==s.width&&n.spec.height==s.height&&n.spec.align==s.align&&n.spec.style==s.style&&axis(n.spec,n.dx,n.dz));
+        long[] out=straight?base(s).solid().clone():new long[64];
+        if(s.kind==GUTTER)return gutter(s,c,ports);
+        if(!straight)for(var p:ports)arm(out,s,c[0],c[1],p);
+        // The entire face is resolved by a common contract, independent
+        // of the other local arms or order in which neighbors were placed.
+        for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+            boolean claimed=false;
+            for(var p:ports)if(p.connected&&cardinalFace(p,x,z))claimed=true;
+            if(!claimed)continue;
+            for(int y=0;y<16;y++){
+                boolean fill=false;
+                for(var p:ports)if(p.connected&&cardinalFace(p,x,z)&&inPort(p,x,z)&&section(s,y,p.height,false))fill=true;
+                GridGeometry.set(out,x,y,z,fill);
             }
         }
         return GridGeometry.valid(out)?new Mesh(out,new long[64]):base(s);
     }
-    private static void arm(long[] out,Spec s,double cx,double cz,double ex,double ez,double endWidth,double endHeight){
-        double dx=ex-cx,dz=ez-cz,len=sq(dx)+sq(dz);
+    private static boolean cardinalFace(Port p,int x,int z){
+        if(Math.abs(p.dx)+Math.abs(p.dz)!=1)return false;
+        return p.dx>0?x==15:p.dx<0?x==0:p.dz>0?z==15:z==0;
+    }
+    private static boolean inPort(Port p,int x,int z){
+        return p.dx!=0?centered(z+.5-p.z,p.width/2):centered(x+.5-p.x,p.width/2);
+    }
+    private static boolean section(Spec s,int y,double h,boolean post){
+        double Y=y+.5;
+        return s.kind==BEAM?centered(Y-8,h/2):s.kind==RAIL?
+            Y<h&&(Y>=Math.max(0,h-2)||(s.style>0&&Math.abs(Y-h*.4)<1)||post):Y<h;
+    }
+    private static double parameter(double cx,double cz,Port p,int x,int z){
+        double dx=p.x-cx,dz=p.z-cz,len=sq(dx)+sq(dz);
+        return len<1e-9?0:Math.max(0,Math.min(1,((x+.5-cx)*dx+(z+.5-cz)*dz)/len));
+    }
+    private static double distance(double cx,double cz,Port p,int x,int z,double t){
+        return sq(x+.5-cx-t*(p.x-cx))+sq(z+.5-cz-t*(p.z-cz));
+    }
+    private static void arm(long[] out,Spec s,double cx,double cz,Port p){
         for(int z=0;z<16;z++)for(int x=0;x<16;x++){
-            double t=len<1e-9?0:Math.max(0,Math.min(1,((x+.5-cx)*dx+(z+.5-cz)*dz)/len));
-            double d=sq(x+.5-cx-t*dx)+sq(z+.5-cz-t*dz);
-            double edgeT=t;
-            if((ex==0&&x==0)||(ex==16&&x==15)||(ez==0&&z==0)||(ez==16&&z==15))edgeT=1;
-            double w=(s.width+(endWidth-s.width)*edgeT)/2,h=s.height+(endHeight-s.height)*edgeT;
-            boolean seam=false;
-            if(ez!=0&&ez!=16&&((ex==0&&x==0)||(ex==16&&x==15))){if(!centered(z+.5-ez,endWidth/2))continue;seam=true;}
-            if(ex!=0&&ex!=16&&((ez==0&&z==0)||(ez==16&&z==15))){if(!centered(x+.5-ex,endWidth/2))continue;seam=true;}
-            if(!seam&&d>=w*w)continue;
-            for(int y=0;y<16;y++){
-                boolean fill=s.kind==BEAM?centered(y+.5-8,h/2):s.kind==RAIL?
-                    (y+.5<h&&(y+.5>=h-2||(s.style>0&&Math.abs(y+.5-h*.4)<1)||((t<.22||Math.abs(t-.65)<.12)&&d<2))):y+.5<h;
+            double t=parameter(cx,cz,p,x,z),d=distance(cx,cz,p,x,z,t);
+            double w=(width(s)+(p.width-width(s))*t)/2,h=s.height+(p.height-s.height)*t;
+            if(d>=w*w)continue;
+            for(int y=0;y<16;y++)
+                if(section(s,y,h,(t<.22||Math.abs(t-.65)<.12)&&d<2))GridGeometry.set(out,x,y,z,true);
+        }
+    }
+    private static boolean inside(int x,int z){return x>=0&&x<16&&z>=0&&z<16;}
+    private static boolean open(Port p,int x,int z,int dx,int dz){
+        if(p.connected)return p.dx==dx&&p.dz==dz&&inPort(p,x,z);
+        // Unconnected ends of a gutter are deliberately open too.
+        return (dx<0&&p.x<1e-7||dx>0&&p.x>16-1e-7)&&centered(z+.5-p.z,p.width/2)
+            ||(dz<0&&p.z<1e-7||dz>0&&p.z>16-1e-7)&&centered(x+.5-p.x,p.width/2);
+    }
+    private static Mesh gutter(Spec s,double[] c,List<Port> ports){
+        boolean[][] footprint=new boolean[16][16];
+        double[][] heights=new double[16][16];
+        for(int x=0;x<16;x++)for(int z=0;z<16;z++)for(var p:ports){
+            double t=parameter(c[0],c[1],p,x,z);
+            double w=(width(s)+(p.width-width(s))*t)/2;
+            if(distance(c[0],c[1],p,x,z,t)<w*w){footprint[x][z]=true;heights[x][z]=Math.max(heights[x][z],s.height+(p.height-s.height)*t);}
+        }
+        for(int x=0;x<16;x++)for(int z=0;z<16;z++){
+            boolean claimed=false,fill=false;double h=0;
+            for(var p:ports)if(p.connected&&cardinalFace(p,x,z)){claimed=true;if(inPort(p,x,z)){fill=true;h=Math.max(h,p.height);}}
+            if(claimed){footprint[x][z]=fill;heights[x][z]=h;}
+        }
+        long[] out=new long[64];
+        for(int x=0;x<16;x++)for(int z=0;z<16;z++)if(footprint[x][z]){
+            boolean wall=false;
+            for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                int X=x+d[0],Z=z+d[1];
+                if(inside(X,Z)){if(!footprint[X][Z])wall=true;}
+                else{
+                    boolean opening=false;for(var p:ports)if(open(p,x,z,d[0],d[1]))opening=true;
+                    if(!opening)wall=true;
+                }
+            }
+            // Canonical connected cross section overrides neighboring arms.
+            boolean seam=false,rim=false;
+            for(var p:ports)if(p.connected&&cardinalFace(p,x,z)&&inPort(p,x,z)){
+                seam=true;double lateral=p.dx!=0?z+.5-p.z:x+.5-p.x;
+                if(!centered(lateral,Math.max(1,p.width-2)/2))rim=true;
+            }
+            if(seam)wall=rim;
+            for(int y=0;y<16;y++)if(y+.5<heights[x][z]&&(y<2||wall))GridGeometry.set(out,x,y,z,true);
+        }
+        return GridGeometry.valid(out)?new Mesh(out,new long[64]):base(s);
+    }
+    private static Mesh column(Spec s,List<Neighbor> links){
+        double[] c=center(s);double[] bottom={c[0],c[1],s.width},top=bottom.clone();
+        for(var n:links){
+            var nc=center(n.spec);double[] end={(c[0]+nc[0])/2,(c[1]+nc[1])/2,(s.width+n.spec.width)/2.0};
+            if(n.dy<0)bottom=end;else top=end;
+        }
+        long[] out=new long[64];
+        for(int y=0;y<16;y++){
+            double t=y<=7?y/7.0:(15-y)/7.0;double[] end=y<=7?bottom:top;
+            double cx=end[0]+(c[0]-end[0])*t,cz=end[1]+(c[1]-end[1])*t,w=(end[2]+(s.width-end[2])*t)/2;
+            for(int x=0;x<16;x++)for(int z=0;z<16;z++){
+                double X=x+.5-cx,Z=z+.5-cz;
+                // Square and diamond sections use world axes at the seam.
+                boolean fill=s.style==0?sq(X)+sq(Z)<=sq(w):s.style==1?centered(X,w)&&centered(Z,w):Math.abs(X)+Math.abs(Z)<w*1.35;
                 if(fill)GridGeometry.set(out,x,y,z,true);
             }
         }
+        return GridGeometry.valid(out)?new Mesh(out,new long[64]):base(s);
     }
     private static Mesh window(Spec s,List<Neighbor> links){
         boolean left=false,right=false,up=false,down=false;

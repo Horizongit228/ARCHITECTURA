@@ -16,12 +16,12 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
     @Override public void render(ConstructorEntity entity,float tickDelta,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
         Sprite sprite=MinecraftClient.getInstance().getBlockRenderManager().getModel(entity.materialBlock().getDefaultState()).getParticleSprite();
         VertexConsumer vertices=consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(sprite.getAtlasId()));
-        for(GridGeometry.Face face:entity.faces())draw(face,matrices.peek(),vertices,sprite,light,overlay);
+        for(GridGeometry.Face face:entity.faces())if(!covered(entity,face,false))draw(face,matrices.peek(),vertices,sprite,light,overlay);
         if(!entity.glassFaces().isEmpty()){
             var glass=new net.minecraft.block.Block[]{net.minecraft.block.Blocks.GLASS,net.minecraft.block.Blocks.BLUE_STAINED_GLASS,net.minecraft.block.Blocks.RED_STAINED_GLASS,net.minecraft.block.Blocks.GREEN_STAINED_GLASS,net.minecraft.block.Blocks.YELLOW_STAINED_GLASS}[entity.glassColor()];
             Sprite pane=MinecraftClient.getInstance().getBlockRenderManager().getModel(glass.getDefaultState()).getParticleSprite();
             var translucent=consumers.getBuffer(RenderLayer.getEntityTranslucent(pane.getAtlasId()));
-            for(GridGeometry.Face face:entity.glassFaces())if(!coveredGlass(entity,face))draw(face,matrices.peek(),translucent,pane,light,overlay);
+            for(GridGeometry.Face face:entity.glassFaces())if(!covered(entity,face,true))draw(face,matrices.peek(),translucent,pane,light,overlay);
         }
     }
     public static void renderMesh(java.util.List<GridGeometry.Face> solidFaces,java.util.List<GridGeometry.Face> glassFaces,net.minecraft.block.Block material,int color,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
@@ -35,13 +35,13 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
             for(var face:glassFaces)draw(face,matrices.peek(),glass,pane,light,overlay);
         }
     }
-    private static boolean coveredGlass(ConstructorEntity entity,GridGeometry.Face face){
+    private static boolean covered(ConstructorEntity entity,GridGeometry.Face face,boolean glass){
         if(entity.getWorld()==null||!(face.sign()<0?face.plane()==0:face.plane()==16))return false;
         int x=face.axis()==0?face.sign():0,y=face.axis()==1?face.sign():0,z=face.axis()==2?face.sign():0;
-        if(!(entity.getWorld().getBlockEntity(entity.getPos().add(x,y,z)) instanceof ConstructorEntity neighbor)||neighbor.glassColor()!=entity.glassColor())return false;
+        if(!(entity.getWorld().getBlockEntity(entity.getPos().add(x,y,z)) instanceof ConstructorEntity neighbor)||(glass?neighbor.glassColor()!=entity.glassColor():!neighbor.material().equals(entity.material())))return false;
         int p=face.sign()>0?0:15;
         for(int u=face.u();u<face.U();u++)for(int v=face.v();v<face.V();v++){
-            boolean filled=switch(face.axis()){case 0->neighbor.glassAt(p,u,v);case 1->neighbor.glassAt(u,p,v);default->neighbor.glassAt(u,v,p);};
+            boolean filled=glass?switch(face.axis()){case 0->neighbor.glassAt(p,u,v);case 1->neighbor.glassAt(u,p,v);default->neighbor.glassAt(u,v,p);}:switch(face.axis()){case 0->neighbor.solidAt(p,u,v);case 1->neighbor.solidAt(u,p,v);default->neighbor.solidAt(u,v,p);};
             if(!filled)return false;
         }
         return true;

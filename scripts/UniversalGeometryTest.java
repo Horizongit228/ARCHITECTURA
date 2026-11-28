@@ -32,6 +32,47 @@ public class UniversalGeometryTest {
         var straight=UniversalGeometry.build(diag,List.of(new UniversalGeometry.Neighbor(1,0,1,diag),new UniversalGeometry.Neighbor(-1,0,-1,diag)));
         check(java.util.Arrays.equals(straight.solid(),UniversalGeometry.base(diag).solid()),"straight diagonal stable");
         for(int kind=13;kind<UniversalGeometry.KINDS.length;kind++)check(GridGeometry.valid(UniversalGeometry.base(UniversalGeometry.Spec.preset(kind)).all()),"new kind "+kind);
+        // Parallel walls may stand next to each other without growing teeth.
+        check(!UniversalGeometry.connects(a,a,0,0,1),"parallel false join");
+        var turn=s(0,2,0,4,16);
+        check(UniversalGeometry.connects(a,turn,1,0,0),"perpendicular face turn");
+        var north=s(0,0,1,4,16);var south=s(0,0,3,6,12);
+        seam(north,south,1,0);
+        // Every pair of odd/even widths and unequal heights agrees at an
+        // east/west shared face. Additional perpendicular branches cannot
+        // change its central seam.
+        for(int k:new int[]{0,2,4,6,14})for(int w1=3;w1<=10;w1++)for(int w2=3;w2<=10;w2++){
+            var p=s(k,0,0,w1,8);var q=s(k,2,0,w2,12);
+            seam(p,q,1,0);
+            seam(q,p,0,1);
+        }
+        var gutter=s(14,0,0,6,4);var cross=s(14,2,0,6,4);
+        var elbow=UniversalGeometry.build(gutter,List.of(new UniversalGeometry.Neighbor(-1,0,0,gutter),new UniversalGeometry.Neighbor(0,0,1,cross)));
+        check(GridGeometry.get(elbow.solid(),7,0,7)&&!GridGeometry.get(elbow.solid(),7,3,7),"gutter center open");
+        check(!GridGeometry.get(elbow.solid(),0,3,7)&&!GridGeometry.get(elbow.solid(),7,3,15),"gutter ends open");
+        var c1=s(3,0,0,10,16);var c2=s(3,0,0,6,16);
+        var ctop=UniversalGeometry.build(c1,List.of(new UniversalGeometry.Neighbor(0,1,0,c2)));
+        var cbot=UniversalGeometry.build(c2,List.of(new UniversalGeometry.Neighbor(0,-1,0,c1)));
+        for(int x=0;x<16;x++)for(int z=0;z<16;z++)check(GridGeometry.get(ctop.solid(),x,15,z)==GridGeometry.get(cbot.solid(),x,0,z),"column seam");
+        var links=List.of(new UniversalGeometry.Neighbor(1,0,0,a),new UniversalGeometry.Neighbor(0,0,1,turn));
+        var reverse=List.of(links.get(1),links.get(0));
+        check(java.util.Arrays.equals(UniversalGeometry.build(a,links).solid(),UniversalGeometry.build(a,reverse).solid()),"order invariant");
+        var disabled=new UniversalGeometry.Spec(0,4,16,16,0,0,0,false);
+        check(!UniversalGeometry.connects(a,disabled,1,0,0),"disabled connection");
+        System.out.println("Advanced seam, gutter, vertical column and topology tests passed");
         System.out.println("Universal parametric geometry tests passed");
+    }
+    private static void seam(UniversalGeometry.Spec a,UniversalGeometry.Spec b,int dx,int dz){
+        check(UniversalGeometry.connects(a,b,dx,0,dz),"expected link");
+        var one=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(dx,0,dz,b)));
+        var two=UniversalGeometry.build(b,List.of(new UniversalGeometry.Neighbor(-dx,0,-dz,a)));
+        int count=0;
+        for(int y=0;y<16;y++)for(int p=0;p<16;p++){
+            boolean u=GridGeometry.get(one.solid(),dx==1?15:p,y,dz==1?15:p);
+            boolean v=GridGeometry.get(two.solid(),dx==1?0:p,y,dz==1?0:p);
+            check(u==v,"shared seam "+a.kind()+" "+a.width()+"/"+b.width()+" y="+y+" p="+p);
+            if(u)count++;
+        }
+        check(count>0,"empty seam");
     }
 }

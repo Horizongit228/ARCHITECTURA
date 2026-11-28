@@ -71,9 +71,11 @@ public final class BuildingControls {
                 int turns=packet.reverse()?3:1;
                 if(design.spec()!=null){
                     var next=design.spec().rotate(turns*2);
-                    var mesh=UniversalGeometry.build(next,UniversalLinks.neighbors(world,pos));
-                    if(world.doesNotIntersectEntities(null,ConstructorEntity.collision(mesh.all()).offset(pos.getX(),pos.getY(),pos.getZ())))
-                        design.preset(next,design.material(),design.glassColor(),mesh);
+                    var plan=UniversalPlacement.calculate(world,pos,next);
+                    if(UniversalPlacement.allowed(world,p,pos,plan,true)){
+                        design.preset(next,design.material(),design.glassColor(),plan.mesh());
+                        UniversalPlacement.applyNeighbors(world,plan);
+                    }
                 }else{
                     long[] grid=design.grid();for(int i=0;i<turns;i++)grid=GridGeometry.rotate(grid);
                     if(world.doesNotIntersectEntities(null,ConstructorEntity.collision(grid).offset(pos.getX(),pos.getY(),pos.getZ())))design.edit(grid,design.material());

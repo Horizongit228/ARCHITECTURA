@@ -16,16 +16,13 @@ import java.util.List;
 
 public final class TabletItem extends Item {
     public TabletItem(Settings settings){super(settings);}
-    public record Plan(BlockPos pos,TabletDesign.Design design,UniversalGeometry.Mesh mesh,VoxelShape shape,boolean allowed){}
+    public record Plan(BlockPos pos,TabletDesign.Design design,UniversalPlacement.Plan geometry,boolean allowed){}
     public static Plan plan(World world,PlayerEntity player,ItemStack stack,BlockHitResult hit){
         var pos=hit.getBlockPos().offset(hit.getSide());
         var design=TabletDesign.read(stack);
-        var mesh=UniversalGeometry.build(design.spec(),UniversalLinks.neighbors(world,pos));
-        var shape=ConstructorEntity.collision(mesh.all());
-        boolean allowed=player.isCreative()&&!player.isSpectator()&&world.isChunkLoaded(pos)&&!world.isOutOfHeightLimit(pos)
-            &&world.getWorldBorder().contains(pos)&&player.canModifyAt(world,pos)&&world.getBlockState(pos).isAir()
-            &&world.doesNotIntersectEntities(null,shape.offset(pos.getX(),pos.getY(),pos.getZ()));
-        return new Plan(pos,design,mesh,shape,allowed);
+        var geometry=UniversalPlacement.calculate(world,pos,design.spec());
+        boolean allowed=player.isCreative()&&!player.isSpectator()&&UniversalPlacement.allowed(world,player,pos,geometry,false);
+        return new Plan(pos,design,geometry,allowed);
     }
     @Override public ActionResult useOnBlock(ItemUsageContext context){
         var player=context.getPlayer();var world=context.getWorld();
@@ -37,7 +34,8 @@ public final class TabletItem extends Item {
         var pos=plan.pos();var before=world.getBlockState(pos);
         if(!world.setBlockState(pos,Architectura.CONSTRUCTOR.getDefaultState(),Block.NOTIFY_ALL))return ActionResult.FAIL;
         if(!(world.getBlockEntity(pos) instanceof ConstructorEntity e)){world.setBlockState(pos,before,Block.NOTIFY_ALL);return ActionResult.FAIL;}
-        e.preset(plan.design().spec(),plan.design().material(),plan.design().glass(),plan.mesh());
+        e.preset(plan.design().spec(),plan.design().material(),plan.design().glass(),plan.geometry().mesh());
+        UniversalPlacement.applyNeighbors(world,plan.geometry());
         return ActionResult.SUCCESS;
     }
     @Override public TypedActionResult<ItemStack> use(World world,PlayerEntity player,Hand hand){

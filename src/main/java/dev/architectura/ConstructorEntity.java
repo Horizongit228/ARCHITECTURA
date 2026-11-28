@@ -31,6 +31,11 @@ public final class ConstructorEntity extends BlockEntity {
     public int glassColor(){return glassColor;}
     public List<GridGeometry.Face> glassFaces(){return glassFaces;}
     public boolean glassAt(int x,int y,int z){return GridGeometry.get(glass,x,y,z);}
+    public boolean solidAt(int x,int y,int z){return GridGeometry.get(grid,x,y,z);}
+    public boolean sameMesh(UniversalGeometry.Mesh mesh){return java.util.Arrays.equals(grid,mesh.solid())&&java.util.Arrays.equals(glass,mesh.glass());}
+    public void applyLinkedMesh(UniversalGeometry.Mesh mesh){
+        if(sameMesh(mesh))return;grid=mesh.solid().clone();glass=mesh.glass().clone();rebuild();sync();
+    }
     public Block materialBlock(){
         Block b=Registries.BLOCK.get(material);
         return b==Blocks.AIR||b==Architectura.CONSTRUCTOR||b==Architectura.CELL||b==Architectura.POSITIONED?Blocks.STONE:b;
@@ -63,9 +68,12 @@ public final class ConstructorEntity extends BlockEntity {
     public void refreshLinks(){
         if(spec==null||!(world instanceof ServerWorld server))return;
         var mesh=UniversalGeometry.build(spec,UniversalLinks.neighbors(world,pos));
-        if(java.util.Arrays.equals(grid,mesh.solid())&&java.util.Arrays.equals(glass,mesh.glass()))return;
-        if(!server.doesNotIntersectEntities(null,collision(mesh.all()).offset(pos.getX(),pos.getY(),pos.getZ())))return;
-        grid=mesh.solid();glass=mesh.glass();rebuild();sync();
+        if(sameMesh(mesh))return;
+        long[] delta=mesh.all(),old=grid();for(int i=0;i<delta.length;i++)delta[i]&=~old[i];
+        if(GridGeometry.valid(delta)&&!server.doesNotIntersectEntities(null,collision(delta).offset(pos.getX(),pos.getY(),pos.getZ()))){
+            server.scheduleBlockTick(pos,Architectura.CONSTRUCTOR,20);return;
+        }
+        applyLinkedMesh(mesh);
     }
     @Override protected void writeNbt(NbtCompound nbt,RegistryWrapper.WrapperLookup lookup){
         super.writeNbt(nbt,lookup);nbt.putLongArray("Grid",grid);nbt.putString("Material",material.toString());

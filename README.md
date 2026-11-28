@@ -1,6 +1,14 @@
-# ARCHITECTURA 0.6.2 — Studio UI
+# ARCHITECTURA 0.7.0 — Advanced Connections
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.7.0 — Advanced Connections
+- Fix 0.6.2 GUI compilation (narration callback and public slider renderer). Keep custom unblurred interface.
+- Universal wall/border, beam and rail connections now use symmetric face-port contracts, including mismatched widths and heights, shifted endpoints, perpendicular turns and diagonal continuations. Parallel side-by-side pieces no longer automatically branch. Single-neighbor turns retain a native free end.
+- Gutters gain open-channel corner and branch geometry; columns gain vertical cross-section transitions. Window connections check actual coplanarity. Auto-off remains authoritative.
+- Tablet placement computes target and neighbor changes together; server checks permissions and newly occupied collision volumes and applies changed neighbors synchronously. Parameter edits and R rotation share the same transaction plan. Preview highlights only predicted changes and refreshes once per world tick. Deferred refresh checks only new collision volume and retries after obstruction; loaded chunks reconcile saved constructor neighbors.
+- Fully covered same-material solid faces and same-color glass faces are omitted at render time. Geometry still uses 1/16 voxels. Existing legacy blocks remain independent; sloped roofs, stairs and elevation-changing rails do not yet auto-join. Collision and in-game visual verification required.
+- Regression tests cover parallel isolation, straight and mixed turns, shared seams, gutter openings, vertical columns, disabled joins and order independence.
 
 ## 0.6.2 — Studio UI
 - Override the vanilla background pass in both custom editors so it cannot blur already drawn panels, titles, item icons or previews.

@@ -8,6 +8,11 @@ import java.util.List;
 
 public final class UniversalLinks {
     private UniversalLinks(){}
+    public static void init(){
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world,chunk)->{
+            for(var entry:chunk.getBlockEntities().entrySet())if(entry.getValue() instanceof ConstructorEntity)schedule(world,entry.getKey());
+        });
+    }
     public static List<UniversalGeometry.Neighbor> neighbors(BlockView world,BlockPos pos){
         List<UniversalGeometry.Neighbor> out=new ArrayList<>();
         if(world==null)return out;
