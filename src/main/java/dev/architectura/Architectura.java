@@ -29,7 +29,7 @@ public final class Architectura implements ModInitializer {
     public static MultipartCell CELL;
     public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
-    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile) {}
+    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight, String joinProfile, String spatialFamily) {}
     public record Catalog(Material[] materials, Shape[] shapes) {}
 
     public static Identifier id(String path) { return Identifier.of(ID, path); }
@@ -48,6 +48,7 @@ public final class Architectura implements ModInitializer {
                 var settings = AbstractBlock.Settings.copy(base).nonOpaque();
                 ArchitecturalBlock block = shape.connectionWidth() > 0
                         ? new ConnectedWallBlock(material.id(), shape, settings)
+                        : "spatial".equals(shape.joinProfile()) ? new SpatialJoinBlock(material.id(),shape,settings)
                         : "roof".equals(shape.joinProfile()) ? new RoofJoinBlock(material.id(),shape,settings)
                         : shape.joinProfile()!=null ? new AdaptiveJoinBlock(material.id(),shape,settings)
                         : new ArchitecturalBlock(material.id(), shape, settings);

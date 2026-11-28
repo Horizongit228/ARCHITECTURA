@@ -42,13 +42,27 @@ public final class AdaptiveJoinBlock extends ArchitecturalBlock {
     private static int index(Direction d){return switch(d){case EAST->1;case SOUTH->2;case WEST->3;default->0;};}
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){super.appendProperties(builder);builder.add(PROP);}
     private boolean connects(BlockState neighbor){return neighbor.getBlock() instanceof AdaptiveJoinBlock other && shapeId().equals(other.shapeId());}
+    private int neighborMask(BlockView world,BlockPos pos){
+        int mask=0;for(int i=0;i<4;i++)if(connects(world.getBlockState(pos.offset(DIR[i]))))mask|=1<<i;return mask;
+    }
     public BlockState refresh(BlockState state,BlockView world,BlockPos pos){
-        for(int i=0;i<4;i++)state=state.with(PROP[i],connects(world.getBlockState(pos.offset(DIR[i]))));
+        int mask=neighborMask(world,pos);
+        for(int i=0;i<4;i++)state=state.with(PROP[i],(mask&(1<<i))!=0);
+        if(shapeId().equals("bench") && (mask==1||mask==2||mask==4||mask==8||mask==5||mask==10)){
+            for(int i=0;i<4;i++)if((mask&(1<<i))!=0){
+                int next=neighborMask(world,pos.offset(DIR[i]));
+                if(next!=3&&next!=6&&next!=9&&next!=12)continue;
+                // The outside back faces away from the perpendicular arm.
+                for(int d=0;d<4;d++)if((next&(1<<d))!=0&&DIR[d].getAxis()!=DIR[i].getAxis()){
+                    return state.with(FACING,DIR[d].getOpposite());
+                }
+            }
+        }
         return state;
     }
     @Override public BlockState getPlacementState(ItemPlacementContext context){return refresh(super.getPlacementState(context),context.getWorld(),context.getBlockPos());}
     @Override protected BlockState getStateForNeighborUpdate(BlockState state,Direction direction,BlockState neighbor,WorldAccess world,BlockPos pos,BlockPos neighborPos){
-        if(direction.getAxis().isHorizontal())return state.with(PROP[index(direction)],connects(neighbor));
+        if(direction.getAxis().isHorizontal())return refresh(state,world,pos);
         return super.getStateForNeighborUpdate(state,direction,neighbor,world,pos,neighborPos);
     }
     @Override protected void onBlockAdded(BlockState state,World world,BlockPos pos,BlockState oldState,boolean notify){

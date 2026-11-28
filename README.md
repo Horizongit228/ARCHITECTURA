@@ -1,6 +1,14 @@
-# ARCHITECTURA 0.3.2 — Seamless Lines
+# ARCHITECTURA 0.3.3 — Spatial Connections
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.3.3: Spatial Connections
+- 92 forms, 32 materials, 2944 registered architectural blocks.
+- Spatial links for rails, beams, braces and diagonal panels: same-level cardinal joins, diagonal continuation, rises and descents of one block along an axis. Mixed materials and compatible members of the same spatial family connect.
+- Beam vertical links and junctions, automatic refresh of diagonal and vertical neighbours using scheduled ticks.
+- Smooth corner-to-corner diagonal visual panels with bounded UVs; collision remains voxel-based. Sloped rail/beam transitions use 1/16 voxel geometry; some rails extend up to 1.5 blocks in height. No arbitrary angles or automatic filling of empty cells.
+- Bench endpoints near a corner align the backrest to its outside edge. New rail, beam, moulding, arcade and facade forms.
+- Existing IDs retained; old connection states may require a neighbour update, hammer click or replacement. Back up worlds. In-game verification still required.
 
 ## 0.3.2: Seamless Lines
 - 76 forms × 32 materials = 2432 architectural blocks.

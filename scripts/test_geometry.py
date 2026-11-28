@@ -6,7 +6,7 @@ shapes={s["id"]:s for s in catalog["shapes"]}
 for s in shapes.values():
     for k,boxes in variants_for(s).items():
         assert boxes, (s["id"],k)
-        assert all(0<=b[i]<b[i+3]<=16 for b in boxes for i in range(3)), (s["id"],k)
+        assert all(0<=b[i]<b[i+3]<=(24 if i==1 and s.get("joinProfile")=="spatial" else 16) for b in boxes for i in range(3)), (s["id"],k)
         cells=occupied(boxes)
         for e in surface_elements(boxes):
             assert all(0<=u<=16 for face in e["faces"].values() for u in face["uv"])
@@ -29,3 +29,15 @@ for sid in ("railing","lattice","window_frame","cross_window"):
             if mask&bit:assert any(p[axis]==val for p in cells),(sid,mask,bit)
 assert "arch_center" in shapes
 print("Geometry regression checks passed:",len(shapes),"forms")
+
+for sid in ("railing","double_railing","beam","beam_thick","diagonal_beam","diagonal_brace"):
+    variants=variants_for(shapes[sid])
+    assert len(variants)==38
+    # A rise from west to east reaches both endpoints and has a positive
+    # height gradient. Verify both diagonal plan orientations.
+    ramp=occupied(variants["18"])
+    assert max(y for x,y,z in ramp if x==15)>max(y for x,y,z in ramp if x==0)
+    for k in ("34","35"):
+        cells=occupied(variants[k])
+        assert any(x==0 for x,y,z in cells) and any(x==15 for x,y,z in cells)
+print("Spatial join regression tests passed")

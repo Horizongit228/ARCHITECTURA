@@ -414,7 +414,8 @@
           10
         ]
       ],
-      "joinProfile": "line"
+      "joinProfile": "spatial",
+      "spatialFamily": "beam"
     },
     {
       "id": "cornice",
@@ -525,7 +526,8 @@
           9
         ]
       ],
-      "joinProfile": "line"
+      "joinProfile": "spatial",
+      "spatialFamily": "rail"
     },
     {
       "id": "window_frame",
@@ -2678,8 +2680,10 @@
           16
         ]
       ],
-      "joinProfile": "diagonal",
-      "diagonalWidth": 2
+      "joinProfile": "spatial",
+      "diagonalWidth": 2,
+      "spatialFamily": "diagonal",
+      "diagonalDefault": true
     },
     {
       "id": "diagonal_wall",
@@ -2815,8 +2819,10 @@
           16
         ]
       ],
-      "joinProfile": "diagonal",
-      "diagonalWidth": 4
+      "joinProfile": "spatial",
+      "diagonalWidth": 4,
+      "spatialFamily": "diagonal",
+      "diagonalDefault": true
     },
     {
       "id": "diagonal_brace",
@@ -2952,28 +2958,10 @@
           10
         ]
       ],
-      "smooth": {
-        "from": [
-          6,
-          -1.3137084989847594,
-          6
-        ],
-        "to": [
-          10,
-          17.31370849898476,
-          10
-        ],
-        "rotation": {
-          "origin": [
-            8,
-            8,
-            8
-          ],
-          "axis": "z",
-          "angle": 45,
-          "rescale": false
-        }
-      }
+      "joinProfile": "spatial",
+      "spatialFamily": "beam",
+      "diagonalDefault": false,
+      "slopeDefault": true
     },
     {
       "id": "diagonal_beam",
@@ -2981,23 +2969,23 @@
       "ru": "Диагональная балка",
       "boxes": [
         [
-          12,
+          13,
           6,
           0,
-          14,
+          16,
           10,
           1
         ],
         [
-          11,
+          12,
           6,
           1,
-          15,
+          16,
           10,
           2
         ],
         [
-          10,
+          11,
           6,
           2,
           16,
@@ -3005,82 +2993,82 @@
           3
         ],
         [
-          9,
+          10,
           6,
           3,
-          16,
+          15,
           10,
           4
         ],
         [
-          8,
+          9,
           6,
           4,
-          15,
+          14,
           10,
           5
         ],
         [
-          7,
+          8,
           6,
           5,
-          14,
+          13,
           10,
           6
         ],
         [
+          7,
           6,
           6,
-          6,
-          13,
+          12,
           10,
           7
         ],
         [
-          5,
+          6,
           6,
           7,
-          12,
+          11,
           10,
           8
         ],
         [
-          4,
+          5,
           6,
           8,
-          11,
+          10,
           10,
           9
         ],
         [
-          3,
+          4,
           6,
           9,
-          10,
+          9,
           10,
           10
         ],
         [
-          2,
+          3,
           6,
           10,
-          9,
+          8,
           10,
           11
         ],
         [
-          1,
+          2,
           6,
           11,
-          8,
+          7,
           10,
           12
         ],
         [
-          0,
+          1,
           6,
           12,
-          7,
+          6,
           10,
           13
         ],
@@ -3088,49 +3076,31 @@
           0,
           6,
           13,
-          6,
+          5,
           10,
           14
         ],
         [
-          1,
+          0,
           6,
           14,
-          5,
+          4,
           10,
           15
         ],
         [
-          2,
+          0,
           6,
           15,
-          4,
+          3,
           10,
           16
         ]
       ],
-      "smooth": {
-        "from": [
-          -1.3137084989847594,
-          6,
-          6
-        ],
-        "to": [
-          17.31370849898476,
-          10,
-          10
-        ],
-        "rotation": {
-          "origin": [
-            8,
-            8,
-            8
-          ],
-          "axis": "y",
-          "angle": 45,
-          "rescale": false
-        }
-      }
+      "joinProfile": "spatial",
+      "spatialFamily": "beam",
+      "diagonalDefault": true,
+      "slopeDefault": false
     },
     {
       "id": "slope_22_reverse",
@@ -3399,7 +3369,8 @@
           12
         ]
       ],
-      "joinProfile": "line"
+      "joinProfile": "spatial",
+      "spatialFamily": "beam"
     },
     {
       "id": "double_railing",
@@ -3439,7 +3410,8 @@
           9
         ]
       ],
-      "joinProfile": "line"
+      "joinProfile": "spatial",
+      "spatialFamily": "rail"
     },
     {
       "id": "stone_border",
@@ -3671,6 +3643,589 @@
         ]
       ],
       "joinProfile": "line"
+    },
+    {
+      "id": "balustrade",
+      "en": "Balustrade",
+      "ru": "Балюстрада",
+      "boxes": [
+        [
+          0,
+          12,
+          6,
+          16,
+          15,
+          10
+        ],
+        [
+          0,
+          2,
+          6,
+          16,
+          4,
+          10
+        ],
+        [
+          2,
+          4,
+          7,
+          5,
+          12,
+          9
+        ],
+        [
+          7,
+          4,
+          7,
+          9,
+          12,
+          9
+        ],
+        [
+          11,
+          4,
+          7,
+          14,
+          12,
+          9
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "rail"
+    },
+    {
+      "id": "handrail",
+      "en": "Handrail",
+      "ru": "Поручень",
+      "boxes": [
+        [
+          0,
+          12,
+          6,
+          16,
+          15,
+          10
+        ],
+        [
+          7,
+          0,
+          7,
+          9,
+          12,
+          9
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "rail"
+    },
+    {
+      "id": "bridge_railing",
+      "en": "Bridge Railing",
+      "ru": "Мостовые перила",
+      "boxes": [
+        [
+          0,
+          12,
+          6,
+          16,
+          15,
+          10
+        ],
+        [
+          0,
+          5,
+          7,
+          16,
+          7,
+          9
+        ],
+        [
+          2,
+          0,
+          6,
+          5,
+          12,
+          10
+        ],
+        [
+          11,
+          0,
+          6,
+          14,
+          12,
+          10
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "rail"
+    },
+    {
+      "id": "rail_post",
+      "en": "Railing Post",
+      "ru": "Стойка ограждения",
+      "boxes": [
+        [
+          6,
+          0,
+          6,
+          10,
+          16,
+          10
+        ],
+        [
+          4,
+          14,
+          4,
+          12,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "beam_slim",
+      "en": "Slim Beam",
+      "ru": "Тонкая балка",
+      "boxes": [
+        [
+          0,
+          7,
+          7,
+          16,
+          9,
+          9
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "beam"
+    },
+    {
+      "id": "beam_reinforced",
+      "en": "Reinforced Beam",
+      "ru": "Усиленная балка",
+      "boxes": [
+        [
+          0,
+          5,
+          5,
+          16,
+          11,
+          11
+        ],
+        [
+          0,
+          4,
+          7,
+          16,
+          5,
+          9
+        ],
+        [
+          0,
+          11,
+          7,
+          16,
+          12,
+          9
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "beam"
+    },
+    {
+      "id": "brace_long",
+      "en": "Long Brace",
+      "ru": "Длинная распорка",
+      "boxes": [
+        [
+          0,
+          6,
+          6,
+          16,
+          10,
+          10
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "beam",
+      "slopeDefault": true
+    },
+    {
+      "id": "tie_beam",
+      "en": "Tie Beam",
+      "ru": "Стяжная балка",
+      "boxes": [
+        [
+          0,
+          6,
+          6,
+          16,
+          10,
+          10
+        ],
+        [
+          0,
+          5,
+          5,
+          3,
+          11,
+          11
+        ],
+        [
+          13,
+          5,
+          5,
+          16,
+          11,
+          11
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "beam"
+    },
+    {
+      "id": "diagonal_border",
+      "en": "Diagonal Border",
+      "ru": "Диагональный бордюр",
+      "boxes": [
+        [
+          14,
+          0,
+          0,
+          16,
+          4,
+          1
+        ],
+        [
+          13,
+          0,
+          1,
+          16,
+          4,
+          2
+        ],
+        [
+          12,
+          0,
+          2,
+          15,
+          4,
+          3
+        ],
+        [
+          11,
+          0,
+          3,
+          14,
+          4,
+          4
+        ],
+        [
+          10,
+          0,
+          4,
+          13,
+          4,
+          5
+        ],
+        [
+          9,
+          0,
+          5,
+          12,
+          4,
+          6
+        ],
+        [
+          8,
+          0,
+          6,
+          11,
+          4,
+          7
+        ],
+        [
+          7,
+          0,
+          7,
+          10,
+          4,
+          8
+        ],
+        [
+          6,
+          0,
+          8,
+          9,
+          4,
+          9
+        ],
+        [
+          5,
+          0,
+          9,
+          8,
+          4,
+          10
+        ],
+        [
+          4,
+          0,
+          10,
+          7,
+          4,
+          11
+        ],
+        [
+          3,
+          0,
+          11,
+          6,
+          4,
+          12
+        ],
+        [
+          2,
+          0,
+          12,
+          5,
+          4,
+          13
+        ],
+        [
+          1,
+          0,
+          13,
+          4,
+          4,
+          14
+        ],
+        [
+          0,
+          0,
+          14,
+          3,
+          4,
+          15
+        ],
+        [
+          0,
+          0,
+          15,
+          2,
+          4,
+          16
+        ]
+      ],
+      "joinProfile": "spatial",
+      "spatialFamily": "diagonal",
+      "diagonalDefault": true,
+      "diagonalWidth": 2
+    },
+    {
+      "id": "arcade_crown",
+      "en": "Arcade Crown",
+      "ru": "Вершина аркады",
+      "boxes": [
+        [
+          0,
+          12,
+          3,
+          16,
+          16,
+          13
+        ],
+        [
+          0,
+          10,
+          4,
+          4,
+          12,
+          12
+        ],
+        [
+          12,
+          10,
+          4,
+          16,
+          12,
+          12
+        ]
+      ],
+      "joinProfile": "line"
+    },
+    {
+      "id": "balcony_edge",
+      "en": "Balcony Edge",
+      "ru": "Кромка балкона",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          3,
+          16
+        ],
+        [
+          0,
+          3,
+          0,
+          16,
+          5,
+          3
+        ]
+      ],
+      "joinProfile": "line"
+    },
+    {
+      "id": "gutter",
+      "en": "Gutter",
+      "ru": "Водосточный жёлоб",
+      "boxes": [
+        [
+          0,
+          0,
+          4,
+          16,
+          2,
+          12
+        ],
+        [
+          0,
+          2,
+          4,
+          16,
+          5,
+          6
+        ],
+        [
+          0,
+          2,
+          10,
+          16,
+          5,
+          12
+        ]
+      ],
+      "joinProfile": "line"
+    },
+    {
+      "id": "coffer",
+      "en": "Coffer",
+      "ru": "Кессон",
+      "boxes": [
+        [
+          0,
+          12,
+          0,
+          16,
+          16,
+          3
+        ],
+        [
+          0,
+          12,
+          13,
+          16,
+          16,
+          16
+        ],
+        [
+          0,
+          12,
+          3,
+          3,
+          16,
+          13
+        ],
+        [
+          13,
+          12,
+          3,
+          16,
+          16,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "window_sill",
+      "en": "Window Sill",
+      "ru": "Подоконник",
+      "boxes": [
+        [
+          0,
+          0,
+          2,
+          16,
+          3,
+          14
+        ],
+        [
+          0,
+          3,
+          4,
+          16,
+          5,
+          12
+        ]
+      ],
+      "joinProfile": "line"
+    },
+    {
+      "id": "column_bracket",
+      "en": "Column Bracket",
+      "ru": "Кронштейн колонны",
+      "boxes": [
+        [
+          5,
+          0,
+          0,
+          11,
+          16,
+          4
+        ],
+        [
+          4,
+          10,
+          4,
+          12,
+          16,
+          9
+        ],
+        [
+          3,
+          13,
+          9,
+          13,
+          16,
+          14
+        ]
+      ]
+    },
+    {
+      "id": "corner_cap",
+      "en": "Corner Cap",
+      "ru": "Угловая накладка",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          3,
+          4
+        ],
+        [
+          0,
+          0,
+          4,
+          4,
+          3,
+          16
+        ]
+      ]
     }
   ]
 }

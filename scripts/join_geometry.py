@@ -54,7 +54,8 @@ def surface_elements(boxes):
             x,y,z=lo;X,Y,Z=hi
             uv={"down":[x,16-Z,X,16-z],"up":[x,z,X,Z],"north":[16-X,16-Y,16-x,16-y],
                 "south":[x,16-Y,X,16-y],"west":[z,16-Y,Z,16-y],"east":[16-Z,16-Y,16-z,16-y]}[face]
-            face_data={"texture":"#all","uv":uv}
+            face_data={"texture":"#all","uv":[max(0,min(16,v)) for v in uv]}
+            if axis!=1 and Y>16:face_data["uv"][1],face_data["uv"][3]=0,min(16,Y-y)
             if (face in ("west","down","north") and plane==0) or (face in ("east","up","south") and plane==16):
                 face_data["cullface"]=face
             result.append({"from":lo,"to":hi,"faces":{face:face_data}})
@@ -177,11 +178,104 @@ def roof_boxes(shape,kind):
                 joined.update((x,y,z) for y in pick)
     return list(volume_boxes(joined)) if joined else base
 
+SPATIAL_COUNT=38
+
+def diagonal_band(width,y0,y1,positive=False):
+    radius=max(1,width//2)
+    result=[]
+    for z in range(16):
+        x=z if positive else 15-z
+        result.append([max(0,x-radius),y0,z,min(16,x+radius+1),y1,z+1])
+    return result
+
+def spatial_boxes(shape,mode):
+    family=shape["spatialFamily"]
+    sid=shape["id"]
+    if mode==0:
+        if shape.get("slopeDefault"):
+            return spatial_boxes(shape,18)
+        return shape["boxes"]
+    if family=="diagonal":
+        if mode in (34,35):
+            return diagonal_band(shape.get("diagonalWidth",4),min(b[1] for b in shape["boxes"]),max(b[4] for b in shape["boxes"]),mode==35)
+        if mode>=16:return shape["boxes"]
+        width=shape.get("diagonalWidth",4)
+        a,b=8-width//2,8+width//2
+        y0,y1=min(b[1] for b in shape["boxes"]),max(b[4] for b in shape["boxes"])
+        if mode in (2,8,10):return [[0,y0,a,16,y1,b]]
+        if mode in (1,4,5):return [[a,y0,0,b,y1,16]]
+        arms=[[a,y0,0,b,y1,a],[b,y0,a,16,y1,b],[a,y0,b,b,y1,16],[0,y0,a,a,y1,b]]
+        return [[a,y0,a,b,y1,b]]+[arm for i,arm in enumerate(arms) if mode&(1<<i)]
+    if family=="beam":
+        width=8 if sid=="beam_thick" else 2 if sid=="beam_slim" else 6 if sid=="beam_reinforced" else 4
+        a,b=8-width//2,8+width//2
+        levels=[(8,width)]
+    else:
+        width=4
+        a,b=6,10
+        levels=[(13.5,3)]
+        if sid in ("double_railing","balustrade","bridge_railing"):
+            levels.append((4 if sid!="bridge_railing" else 6,2))
+    if mode in (34,35):
+        boxes=[]
+        for center,h in levels:
+            lo=int(center-h/2);hi=int(center+h/2)
+            boxes.extend(diagonal_band(width,lo,hi,mode==35))
+        if family=="rail":boxes.append([7,0,7,9,12,9])
+        return boxes
+    if mode==36: # vertical beam / post
+        return [[a,0,a,b,16,b]]
+    if mode==37: # vertical hub + horizontal beams
+        return [[a,0,a,b,16,b],[0,a,a,16,b,b],[a,a,0,b,b,16]]
+    if mode<16:
+        # Straight endpoints use one canonical profile, even for an originally
+        # diagonal or sloped part. Mixed beam/rail shapes share the endpoint.
+        if family=="rail":
+            base=[ [0,12,6,16,15,10],[2,0,7,4,12,9],[12,0,7,14,12,9] ]
+            for center,h in levels[1:]:base.append([0,int(center-h/2),7,16,int(center+h/2),9])
+            if mode in (2,8,10):return base
+            if mode in (1,4,5):return [rotate(b,1) for b in base]
+            out=[[7,0,7,9,12,9]]
+            for center,h in levels:
+                lo=int(center-h/2);hi=int(center+h/2)
+                out.append([a,lo,a,b,hi,b])
+                for d in range(4):
+                    if mode&(1<<d):out.append(rotate([8,lo,a,16,hi,b],d-1))
+            for d in range(4):
+                if mode&(1<<d):out.append(rotate([12,0,7,14,12,9],d-1))
+            return out
+        if mode in (2,8,10):return [[0,a,a,16,b,b]]
+        if mode in (1,4,5):return [[a,a,0,b,b,16]]
+        arms=[[a,a,0,b,b,a],[b,a,a,16,b,b],[a,a,b,b,b,16],[0,a,a,a,b,b]]
+        return [[a,a,a,b,b,b]]+[arm for i,arm in enumerate(arms) if mode&(1<<i)]
+    turn=1 if mode>=25 else 0
+    code=mode-(25 if turn else 16)
+    west=code//3-1;east=code%3-1
+    boxes=[]
+    # Linear half-segments join at y=center. At a shared face the lower
+    # cell's +8 endpoint equals the higher cell's -8 endpoint in world Y.
+    for x in range(16):
+        u=(x+.5-8)/8
+        delta=8*abs(u)*(west if x<8 else east)
+        for center,h in levels:
+            lo=max(0,int(round(center+delta-h/2)))
+            hi=max(lo+1,int(round(center+delta+h/2)))
+            hi=min(24,hi)
+            if hi>lo:boxes.append([x,lo,a,x+1,hi,b])
+    if family=="rail":
+        for x in (3,12):
+            u=(x+.5-8)/8;dy=8*abs(u)*(west if x<8 else east)
+            top=max(1,min(23,int(round(12+dy))))
+            boxes.append([x,0,7,x+2,top,9])
+    return [rotate(b,turn) for b in boxes]
+
 ROOF_KINDS=("straight","inner_left","inner_right","outer_left","outer_right")
 def variants_for(shape):
     profile=shape.get("joinProfile")
     if profile=="roof":
         return {k:roof_boxes(shape,k) for k in ROOF_KINDS}
+    if profile=="spatial":
+        return {str(mode):list(volume_boxes(occupied(spatial_boxes(shape,mode)))) for mode in range(SPATIAL_COUNT)}
     if profile in ("line","surface","diagonal"):
         fn={"line":line_boxes,"surface":surface_boxes,"diagonal":diagonal_boxes}[profile]
         return {str(mask):list(volume_boxes(occupied(fn(shape,mask)))) for mask in range(16)}

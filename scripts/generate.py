@@ -1,6 +1,6 @@
 """Generate Minecraft 1.21.1 assets and data from the same catalog used by Java."""
 import json, sys, pathlib, shutil
-from join_geometry import variants_for, surface_elements, ROOF_KINDS
+from join_geometry import variants_for, surface_elements, ROOF_KINDS, SPATIAL_COUNT
 from functools import lru_cache
 root = pathlib.Path(sys.argv[1])
 catalog = json.loads(pathlib.Path("src/main/resources/architectura_catalog.json").read_text(encoding="utf-8"))
@@ -52,6 +52,21 @@ def smooth_model(material,s):
     data["ambientocclusion"]=False
     data["elements"]=[e]
     return data
+def spatial_model(material,s,mode,boxes):
+    data=model_data(material,boxes)
+    family=s.get("spatialFamily")
+    diag=mode in (34,35) or (mode==0 and s.get("diagonalDefault"))
+    if diag and family in ("diagonal","beam"):
+        import math
+        width=s.get("diagonalWidth",4)
+        y0=min(b[1] for b in s["boxes"]);y1=max(b[4] for b in s["boxes"])
+        if family=="beam":y0,y1=6,10
+        length=16*math.sqrt(2)
+        data["ambientocclusion"]=False
+        data["elements"]=[{"from":[8-length/2,y0,8-width/2],"to":[8+length/2,y1,8+width/2],
+            "rotation":{"origin":[8,8,8],"axis":"y","angle":-45 if mode==35 else 45,"rescale":False},
+            "shade":False,"faces":{d:{"texture":"#all","uv":[0,0,16,16]} for d in faces}}]
+    return data
 join_data={s["id"]:variants_for(s) for s in catalog["shapes"] if s.get("joinProfile")}
 write("architectura_joins.json",join_data)
 for m in catalog["materials"]:
@@ -81,19 +96,22 @@ for m in catalog["materials"]:
             suffixes={}
             signatures={}
             for variant,boxes in geo.items():
-                signature=("smooth",) if variant==default and "smooth" in s else tuple(tuple(b) for b in boxes)
+                signature=("spatial",variant) if profile=="spatial" and (variant in ("34","35") or (variant=="0" and s.get("diagonalDefault"))) else ("smooth",) if variant==default and "smooth" in s else tuple(tuple(b) for b in boxes)
                 if signature in signatures:
                     suffixes[variant]=signatures[signature]
                     continue
                 suffix="" if variant==default else "_auto_"+variant
                 suffixes[variant]=signatures[signature]=suffix
-                data=smooth_model(m,s) if variant==default and "smooth" in s else model_data(m,boxes)
+                data=spatial_model(m,s,int(variant),boxes) if profile=="spatial" else smooth_model(m,s) if variant==default and "smooth" in s else model_data(m,boxes)
                 write("assets/architectura/models/block/"+n+suffix+".json",data)
             for turn,f in enumerate(DIRECTIONS):
                 if profile=="roof":
                     for variant in ROOF_KINDS:
                         suffix=suffixes[variant]
                         variants["facing="+f+",shape="+variant]={"model":model+suffix,**({"y":turn*90} if turn else {})}
+                elif profile=="spatial":
+                    for mode in range(SPATIAL_COUNT):
+                        variants["facing="+f+",link="+str(mode)]={"model":model+suffixes[str(mode)],**({"y":turn*90} if turn else {})}
                 else:
                     for mask in range(16):
                         local=((mask>>turn)|(mask<<(4-turn)))&15
