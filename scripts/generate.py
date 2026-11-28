@@ -235,11 +235,9 @@ for name,texture,pattern,key in [
     ("architect_hammer","iron_pickaxe",["III"," IS"," S "],{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:stick"}}),
     ("material_brush","brush",[" F ","ICI"," S "],{"F":{"item":"minecraft:feather"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"},"I":{"item":"minecraft:iron_ingot"}})]:
     write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/"+texture}})
-    write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":key,"result":{"id":"architectura:"+name,"count":1}})
 en.update({"block.architectura.multipart_cell":"Architecture Cell","item.architectura.precision_chisel":"Precision Chisel","message.architectura.part_material":"Hold a fixed architectural block in your offhand (not a smart wall)","message.architectura.part_occupied":"Part slot occupied, cell full or blocked"})
 ru.update({"block.architectura.multipart_cell":"Архитектурная клетка","item.architectura.precision_chisel":"Резец точного строительства","message.architectura.part_material":"Возьми обычный архитектурный блок во вторую руку (не умную стену)","message.architectura.part_occupied":"Место занято, клетка заполнена или есть препятствие"})
 write("assets/architectura/models/item/precision_chisel.json",{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/iron_hoe"}})
-write("data/architectura/recipe/precision_chisel.json",{"type":"minecraft:crafting_shaped","pattern":["  I"," C ","S  "],"key":{"I":{"item":"minecraft:iron_ingot"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"}},"result":{"id":"architectura:precision_chisel","count":1}})
 write("assets/architectura/blockstates/multipart_cell.json",{"variants":{"":{"model":"architectura:block/multipart_cell"}}})
 write("assets/architectura/models/block/multipart_cell.json",{"textures":{"particle":"minecraft:block/stone"},"elements":[]})
 for name,tex,pattern,keys,english,russian in [
@@ -250,7 +248,6 @@ for name,tex,pattern,keys,english,russian in [
     en["item.architectura."+name]=english
     ru["item.architectura."+name]=russian
     write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/"+tex}})
-    write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":{k:{"item":"minecraft:"+v} for k,v in keys.items()},"result":{"id":"architectura:"+name,"count":1}})
 en["message.architectura.edit_architecture"]="Aim at an architectural block, or hold one in your offhand"
 ru["message.architectura.edit_architecture"]="Наведи на архитектурный блок или возьми его во вторую руку"
 en["message.architectura.edit_first"]="First shrink an architectural block with an empty-offhand chisel or Shift + scaler"
@@ -266,6 +263,22 @@ ru.update({"block.architectura.constructor_block":"Конструктор бло
 write("assets/architectura/blockstates/constructor_block.json",{"variants":{"":{"model":"architectura:block/constructor_block"}}})
 write("assets/architectura/models/block/constructor_block.json",{"textures":{"particle":"minecraft:block/stone"},"elements":[]})
 write("assets/architectura/models/item/constructor_block.json",{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/chiseled_stone_bricks"}})
+for name in ("precision_chisel","micro_chisel","positioner","scaler","architect_hammer","material_brush"):
+    en["item.architectura."+name]="Retired tool (inactive)"
+    ru["item.architectura."+name]="Устаревший инструмент (неактивен)"
+for key in list(en):
+    if key.startswith("message.architectura.") and key.split(".")[-1] in ("part_material","part_occupied","edit_architecture","edit_first","part_size_limit","transform","creative_only","choose_material"):
+        en.pop(key,None);ru.pop(key,None)
+en.update({"block.architectura.positioned_block":"Aligned Architecture","key.architectura.rotate":"Rotate block","key.architectura.align":"Change alignment","message.architectura.rotation_auto":"Rotation: automatic"})
+ru.update({"block.architectura.positioned_block":"Смещённая архитектурная деталь","key.architectura.rotate":"Повернуть блок","key.architectura.align":"Изменить положение","message.architectura.rotation_auto":"Поворот: автоматически"})
+for i,(english,russian) in enumerate(zip(("North","East","South","West"),("Север","Восток","Юг","Запад"))):
+    en["message.architectura.rotation_"+str(i)]="Rotation: "+english
+    ru["message.architectura.rotation_"+str(i)]="Поворот: "+russian
+for i,(english,russian) in enumerate(zip(("Auto","Center","North edge","East edge","South edge","West edge"),("Автоматически","Центр","Северный край","Восточный край","Южный край","Западный край"))):
+    en["message.architectura.align_"+str(i)]="Alignment: "+english
+    ru["message.architectura.align_"+str(i)]="Положение: "+russian
+write("assets/architectura/blockstates/positioned_block.json",{"variants":{"":{"model":"architectura:block/positioned_block"}}})
+write("assets/architectura/models/block/positioned_block.json",{"textures":{"particle":"minecraft:block/stone"},"elements":[]})
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
 print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks using {len(shared)} shared meshes")

@@ -25,7 +25,7 @@ public final class ConstructorEntity extends BlockEntity {
     public Identifier material(){return material;}
     public Block materialBlock(){
         Block b=Registries.BLOCK.get(material);
-        return b==Blocks.AIR||b==Architectura.CONSTRUCTOR||b==Architectura.CELL?Blocks.STONE:b;
+        return b==Blocks.AIR||b==Architectura.CONSTRUCTOR||b==Architectura.CELL||b==Architectura.POSITIONED?Blocks.STONE:b;
     }
     public VoxelShape shape(){return shape;}
     public List<GridGeometry.Face> faces(){return faces;}

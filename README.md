@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.5.1 — Diagonal Precision
+# ARCHITECTURA 0.5.2 — Direct Building
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.5.2 — Direct Building
+- All six old architecture tools are retired: no behavior, recipes or creative entries. Inert IDs and icons remain so old inventories load. Existing multipart structures retain geometry and drops; no further tool editing.
+- R rotates the held architectural block preview clockwise, Shift+R reverses, Ctrl+R restores automatic orientation. With an empty main hand, R rotates a targeted placed architectural or aligned block on the server (reach, permissions and collision checked).
+- P cycles automatic, center, north edge, east edge, south edge, west edge. Shift+P reverses; Ctrl+P resets. Alignment is horizontal and based on physical outline bounds; full-width shapes cannot move in that direction.
+- Shifted forms use a single generic block entity that stores source ID, facing and alignment. The renderer and collision use the same offset; ordinary blocks retain native auto joins. Explicitly shifted blocks use isolated geometry, not adaptive corner/connection states. Automatic joins can still determine orientation for connected native forms. The preview and placement use the same plan. Constructor editor K and preview G retained.
+- Old IDs and saved parts preserved. Existing tools no longer act; back up worlds. In-game verification still required.
 
 ## 0.5.1 — Diagonal Precision
 - Separate roof inner/outer corner blocks are legacy: hidden in creative tabs and no recipes, registered for existing saves.

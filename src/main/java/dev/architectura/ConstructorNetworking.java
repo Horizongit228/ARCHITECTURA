@@ -28,7 +28,7 @@ public final class ConstructorNetworking {
             if(!(world.getBlockEntity(p) instanceof ConstructorEntity cell))return;
             var material=cell.material();
             if(packet.paint()&&player.getOffHandStack().getItem() instanceof BlockItem item
-                &&item.getBlock()!=Architectura.CONSTRUCTOR&&item.getBlock()!=Architectura.CELL)
+                &&item.getBlock()!=Architectura.CONSTRUCTOR&&item.getBlock()!=Architectura.CELL&&item.getBlock()!=Architectura.POSITIONED)
                 material=Registries.BLOCK.getId(item.getBlock());
             var shape=ConstructorEntity.collision(packet.grid()).offset(p.getX(),p.getY(),p.getZ());
             if(!world.doesNotIntersectEntities(null,shape)){

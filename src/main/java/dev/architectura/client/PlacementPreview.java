@@ -6,7 +6,9 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.shape.VoxelShapes;
 import dev.architectura.ArchitecturalBlock;
 import dev.architectura.ConstructorEntity;
-import dev.architectura.PrecisionChisel;
+import dev.architectura.BuildingControls;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.screen.Screen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -35,7 +37,36 @@ final class PlacementPreview {
     static void init(){
         var toggle=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.preview",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_G,"category.architectura"));
         var editor=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.constructor",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_K,"category.architectura"));
+        var rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.architectura"));
+        var align=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.align",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_P,"category.architectura"));
         ClientTickEvents.END_CLIENT_TICK.register(client->{
+            while(rotate.wasPressed()){
+                if(client.player==null||client.world==null||client.currentScreen!=null)continue;
+                var player=client.player;var c=BuildingControls.choice(player);
+                if(player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem item){
+                    int facing=c.facing();
+                    if(facing<0){
+                        facing=BuildingControls.index(player.getHorizontalFacing().getOpposite());
+                        if(client.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK){
+                            var ctx=item.getPlacementContext(new ItemPlacementContext(player,Hand.MAIN_HAND,player.getMainHandStack(),hit));
+                            var plan=ctx==null?null:item.plan(ctx);
+                            if(plan!=null)facing=BuildingControls.index(plan.state().get(ArchitecturalBlock.FACING));
+                        }
+                    }
+                    int next=Screen.hasControlDown()?-1:Math.floorMod(facing+(Screen.hasShiftDown()?-1:1),4);
+                    change(client,new BuildingControls.Choice(next,c.alignment()));
+                    player.sendMessage(Text.translatable(next<0?"message.architectura.rotation_auto":"message.architectura.rotation_"+next),true);
+                }else if(player.getMainHandStack().isEmpty()&&client.crosshairTarget instanceof BlockHitResult hit
+                    &&hit.getType()==HitResult.Type.BLOCK&&ClientPlayNetworking.canSend(BuildingControls.Rotate.ID))
+                    ClientPlayNetworking.send(new BuildingControls.Rotate(hit.getBlockPos(),Screen.hasShiftDown()));
+            }
+            while(align.wasPressed()){
+                if(client.player==null||client.currentScreen!=null||!(client.player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem))continue;
+                var c=BuildingControls.choice(client.player);
+                int next=Screen.hasControlDown()?0:Math.floorMod(c.alignment()+(Screen.hasShiftDown()?-1:1),6);
+                change(client,new BuildingControls.Choice(c.facing(),next));
+                client.player.sendMessage(Text.translatable("message.architectura.align_"+next),true);
+            }
             while(toggle.wasPressed()){
                 mode=(mode+1)%3;if(client.player!=null)client.player.sendMessage(Text.translatable("message.architectura.preview_"+mode),true);
             }
@@ -48,6 +79,10 @@ final class PlacementPreview {
         });
         WorldRenderEvents.AFTER_ENTITIES.register(PlacementPreview::render);
     }
+    private static void change(MinecraftClient client,BuildingControls.Choice c){
+        BuildingControls.set(client.player,c);
+        if(ClientPlayNetworking.canSend(BuildingControls.Settings.ID))ClientPlayNetworking.send(new BuildingControls.Settings(c.facing(),c.alignment()));
+    }
     private static void render(WorldRenderContext context){
         var client=MinecraftClient.getInstance();
         if(mode==0||client.player==null||client.world==null||client.currentScreen!=null
@@ -55,24 +90,15 @@ final class PlacementPreview {
             ||!(client.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return;
         var stack=client.player.getMainHandStack();
         BlockPos pos;BlockState state;VoxelShape shape;boolean allowed;
-        double px=0,py=0,pz=0;float scale=1;boolean converting=false;
-        if(stack.getItem() instanceof PrecisionChisel chisel){
-            var plan=chisel.plan(new ItemUsageContext(client.player,Hand.MAIN_HAND,hit));
-            if(plan==null)return;
-            var part=plan.part();pos=plan.pos();state=part.state();shape=part.shape();allowed=plan.allowed();
-            px=part.x()/16.0;py=part.y()/16.0;pz=part.z()/16.0;scale=part.size()/16f;
-            converting=client.player.getOffHandStack().isEmpty();
-        }else if(stack.getItem() instanceof BlockItem item&&item.getBlock() instanceof ArchitecturalBlock block){
-            var placement=new ItemPlacementContext(client.player,Hand.MAIN_HAND,stack,hit);
-            if(item instanceof ArchitecturalBlockItem custom)placement=custom.getPlacementContext(placement);
-            if(placement==null)return;
-            pos=placement.getBlockPos();state=block.getPlacementState(placement);if(state==null)return;
-            shape=state.getOutlineShape(client.world,pos,ShapeContext.of(client.player));
-            allowed=placement.canPlace()&&client.player.canModifyAt(client.world,pos)&&!client.world.isOutOfHeightLimit(pos)&&state.canPlaceAt(client.world,pos)&&client.world.canPlace(state,pos,ShapeContext.of(client.player));
-        }else return;
+        if(!(stack.getItem() instanceof ArchitecturalBlockItem item))return;
+        var placement=item.getPlacementContext(new ItemPlacementContext(client.player,Hand.MAIN_HAND,stack,hit));
+        if(placement==null)return;
+        var plan=item.plan(placement);if(plan==null)return;
+        pos=plan.pos();state=plan.state();shape=plan.geometry().shape();allowed=plan.allowed();
+        double px=plan.geometry().x(),py=0,pz=plan.geometry().z();float scale=1;
         var cam=context.camera().getPos();var matrices=context.matrixStack();var consumers=context.consumers();
         double x=pos.getX()-cam.x,y=pos.getY()-cam.y,z=pos.getZ()-cam.z;
-        if(mode==2&&allowed&&!converting){
+        if(mode==2&&allowed){
             matrices.push();matrices.translate(x+px,y+py,z+pz);matrices.scale(scale,scale,scale);
             client.getBlockRenderManager().renderBlockAsEntity(state,matrices,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
             matrices.pop();

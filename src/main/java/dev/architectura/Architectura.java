@@ -26,7 +26,8 @@ public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
     private static final java.util.Set<String> LEGACY_SHAPES = new java.util.HashSet<>();
-    public static Item HAMMER, BRUSH, PRECISION, MICRO, POSITIONER, SCALER;
+    public static PositionedBlock POSITIONED;
+    public static BlockEntityType<PositionedEntity> POSITIONED_TYPE;
     public static MultipartCell CELL;
     public static ConstructorBlock CONSTRUCTOR;
     public static BlockEntityType<ConstructorEntity> CONSTRUCTOR_TYPE;
@@ -73,13 +74,13 @@ public final class Architectura implements ModInitializer {
         CONSTRUCTOR=Registry.register(Registries.BLOCK,id("constructor_block"),new ConstructorBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK).solidBlock((state,world,pos)->false).blockVision((state,world,pos)->false).suffocates((state,world,pos)->false)));
         CONSTRUCTOR_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("constructor_block"),FabricBlockEntityTypeBuilder.create(ConstructorEntity::new,CONSTRUCTOR).build());
         Registry.register(Registries.ITEM,id("constructor_block"),new BlockItem(CONSTRUCTOR,new Item.Settings()));
+        POSITIONED=Registry.register(Registries.BLOCK,id("positioned_block"),new PositionedBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().pistonBehavior(PistonBehavior.BLOCK).solidBlock((state,world,pos)->false).blockVision((state,world,pos)->false).suffocates((state,world,pos)->false)));
+        POSITIONED_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("positioned_block"),FabricBlockEntityTypeBuilder.create(PositionedEntity::new,POSITIONED).build());
         ConstructorNetworking.init();
-        PRECISION = Registry.register(Registries.ITEM, id("precision_chisel"), new PrecisionChisel());
-        MICRO = Registry.register(Registries.ITEM, id("micro_chisel"), new PrecisionChisel(true));
-        POSITIONER = Registry.register(Registries.ITEM, id("positioner"), new TransformTool(false));
-        SCALER = Registry.register(Registries.ITEM, id("scaler"), new TransformTool(true));
-        HAMMER = Registry.register(Registries.ITEM, id("architect_hammer"), new ArchitectTool(false));
-        BRUSH = Registry.register(Registries.ITEM, id("material_brush"), new ArchitectTool(true));
+        BuildingControls.init();
+        // Keep old item IDs inert for save compatibility. No use behavior, recipes or creative entries.
+        for(String legacy:new String[]{"precision_chisel","micro_chisel","positioner","scaler","architect_hammer","material_brush"})
+            Registry.register(Registries.ITEM,id(legacy),new Item(new Item.Settings().maxCount(1)));
         registerGroup("structures", "stone_column", false);
         registerGroup("interiors", "oak_planks_table", true);
     }
@@ -96,7 +97,7 @@ public final class Architectura implements ModInitializer {
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); entries.add(MICRO); entries.add(POSITIONER); entries.add(SCALER); entries.add(CONSTRUCTOR); }
+                    if (!interior) entries.add(CONSTRUCTOR);
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }
