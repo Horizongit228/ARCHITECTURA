@@ -142,12 +142,14 @@ final class PlacementPreview {
     private record PreviewKey(net.minecraft.world.World world,BlockPos pos,UniversalGeometry.Spec spec,long tick){}
     private static PreviewKey lastKey;
     private static UniversalPlacement.Plan cachedPlan;
+    private static java.util.List<dev.architectura.SmoothGeometry.Face> cachedSmooth=java.util.List.of();
     private static java.util.List<dev.architectura.GridGeometry.Face> cachedSolidFaces,cachedGlassFaces;
     private static void renderFrame(WorldRenderContext context,MinecraftClient client,BlockHitResult hit,FrameItem frame){
         var pos=hit.getBlockPos().offset(hit.getSide());var spec=frame.spec(client.player);
         var key=new PreviewKey(client.world,pos,spec,client.world.getTime());
         if(!key.equals(lastKey)){
             lastKey=key;cachedPlan=UniversalPlacement.calculate(client.world,pos,spec);
+            cachedSmooth=dev.architectura.SmoothGeometry.mesh(spec,cachedPlan.mesh());
             cachedSolidFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().solid());
             cachedGlassFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().glass());
         }
@@ -155,7 +157,8 @@ final class PlacementPreview {
         var cam=context.camera().getPos();var m=context.matrixStack();var consumers=context.consumers();
         double x=pos.getX()-cam.x,y=pos.getY()-cam.y,z=pos.getZ()-cam.z;
         if(mode==2&&allowed){m.push();m.translate(x,y,z);
-            ConstructorRenderer.renderMesh(cachedSolidFaces,cachedGlassFaces,net.minecraft.block.Blocks.OAK_PLANKS,0,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
+            if(!cachedSmooth.isEmpty())ConstructorRenderer.renderSmooth(cachedSmooth,net.minecraft.block.Blocks.OAK_PLANKS,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
+            else ConstructorRenderer.renderMesh(cachedSolidFaces,cachedGlassFaces,net.minecraft.block.Blocks.OAK_PLANKS,0,m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
             m.pop();}
         var lines=consumers.getBuffer(RenderLayer.getLines());
         WorldRenderer.drawShapeOutline(m,lines,cachedPlan.shape(),x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);

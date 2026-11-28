@@ -20,7 +20,8 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
     @Override public void render(ConstructorEntity entity,float tickDelta,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
         var material=entity.materialBlock();
         Surface[] surfaces=surfaces(material,entity);
-        for(GridGeometry.Face face:entity.faces())if(!covered(entity,face,false)){
+        if(!entity.smoothFaces().isEmpty())drawSmooth(entity.smoothFaces(),surfaces,matrices,consumers,light,overlay);
+        else for(GridGeometry.Face face:entity.faces())if(!covered(entity,face,false)){
             Surface s=surfaces[side(face.axis(),face.sign()).ordinal()];
             draw(face,matrices.peek(),consumers.getBuffer(s.layer()),s.sprite(),light,overlay,s.color());
         }
@@ -53,11 +54,33 @@ public final class ConstructorRenderer implements BlockEntityRenderer<Constructo
             if(quads.isEmpty())quads=model.getQuads(state,null,Random.create(42)).stream().filter(q->q.getFace()==dir).toList();
             var quad=quads.isEmpty()?null:quads.get(0);
             Sprite sprite=quad==null?model.getParticleSprite():quad.getSprite();
-            int color=quad!=null&&quad.hasColor()?client.getBlockColors().getColor(state,entity.getWorld(),entity.getPos(),quad.getColorIndex()):0xffffff;
+            int color=quad!=null&&quad.hasColor()?client.getBlockColors().getColor(state,entity==null?null:entity.getWorld(),entity==null?null:entity.getPos(),quad.getColorIndex()):0xffffff;
             var layer=RenderLayers.getBlockLayer(state)==RenderLayer.getTranslucent()?RenderLayer.getEntityTranslucent(sprite.getAtlasId()):RenderLayer.getEntityCutoutNoCull(sprite.getAtlasId());
             out[dir.ordinal()]=new Surface(sprite,layer,color);
         }
         return out;
+    }
+    public static void renderSmooth(java.util.List<dev.architectura.SmoothGeometry.Face> faces,Block block,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
+        drawSmooth(faces,surfaces(block,null),matrices,consumers,light,overlay);
+    }
+    private static void drawSmooth(java.util.List<dev.architectura.SmoothGeometry.Face> faces,Surface[] surfaces,MatrixStack matrices,VertexConsumerProvider consumers,int light,int overlay){
+        var entry=matrices.peek();
+        for(var face:faces){
+            var n=face.normal();double ax=Math.abs(n.x()),ay=Math.abs(n.y()),az=Math.abs(n.z());
+            int axis=ay>=ax&&ay>=az?1:ax>=az?0:2;
+            int sign=(axis==0?n.x():axis==1?n.y():n.z())>=0?1:-1;
+            var surface=surfaces[side(axis,sign).ordinal()];
+            var out=consumers.getBuffer(surface.layer());var points=face.points();
+            float shade=(float)(.65+.35*Math.max(0,n.y())+.15*Math.abs(n.z()));
+            int c=Math.min(255,(int)(shade*255)),tint=surface.color();var sprite=surface.sprite();
+            for(int i=1;i+1<points.size();i++)for(var v:java.util.List.of(points.get(0),points.get(i),points.get(i+1),points.get(i+1))){
+                float x=(float)v.x(),y=(float)v.y(),z=(float)v.z();
+                float u=axis==0?z:x,w=axis==1?z:1-y;
+                out.vertex(entry.getPositionMatrix(),x,y,z).color((tint>>16&255)*c/255,(tint>>8&255)*c/255,(tint&255)*c/255,255)
+                    .texture(sprite.getMinU()+(sprite.getMaxU()-sprite.getMinU())*u,sprite.getMinV()+(sprite.getMaxV()-sprite.getMinV())*w)
+                    .overlay(overlay).light(light).normal(entry,(float)n.x(),(float)n.y(),(float)n.z());
+            }
+        }
     }
     private static boolean covered(ConstructorEntity entity,GridGeometry.Face face,boolean glass){
         if(entity.getWorld()==null||!(face.sign()<0?face.plane()==0:face.plane()==16))return false;

@@ -64,6 +64,21 @@ public class UniversalGeometryTest {
         var fixed=UniversalGeometry.Boundary.read(fixedBits);
         var adapted=UniversalGeometry.build(a,List.of(new UniversalGeometry.Neighbor(1,0,0,a,fixed)));
         for(int y=0;y<16;y++)for(int z=0;z<16;z++)check(GridGeometry.get(adapted.solid(),15,y,z)==fixed.get(z,y),"legacy exact face");
+        for(int k:new int[]{0,2,4,7})for(int a2=0;a2<8;a2++){
+            if(k==7?a2%2!=0:a2%2==0)continue;
+            var spec=s(k,a2,0,4,12);
+            var faces=dev.architectura.SmoothGeometry.mesh(spec,UniversalGeometry.base(spec));
+            check(!faces.isEmpty(),"smooth mesh "+k);
+            boolean sloped=false;
+            for(var face:faces){
+                var normal=face.normal();
+                check(Math.abs(normal.x()*normal.x()+normal.y()*normal.y()+normal.z()*normal.z()-1)<1e-8,"unit normal");
+                if(Math.abs(normal.x())>.01&&Math.abs(normal.x())<.99||Math.abs(normal.y())>.01&&Math.abs(normal.y())<.99)sloped=true;
+                for(var v:face.points())check(v.x()>=-1e-8&&v.x()<=1+1e-8&&v.y()>=-1e-8&&v.y()<=1+1e-8&&v.z()>=-1e-8&&v.z()<=1+1e-8,"bounded polygon");
+            }
+            check(sloped,"non-axis-aligned surface");
+        }
+        System.out.println("Smooth polygon geometry tests passed");
         System.out.println("Advanced seam, gutter, vertical column and topology tests passed");
         System.out.println("Universal parametric geometry tests passed");
     }
