@@ -26,6 +26,7 @@ public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
     private static final java.util.Set<String> LEGACY_SHAPES = new java.util.HashSet<>();
+    public static TabletItem TABLET;
     public static PositionedBlock POSITIONED;
     public static BlockEntityType<PositionedEntity> POSITIONED_TYPE;
     public static MultipartCell CELL;
@@ -76,6 +77,8 @@ public final class Architectura implements ModInitializer {
         Registry.register(Registries.ITEM,id("constructor_block"),new BlockItem(CONSTRUCTOR,new Item.Settings()));
         POSITIONED=Registry.register(Registries.BLOCK,id("positioned_block"),new PositionedBlock(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().pistonBehavior(PistonBehavior.BLOCK).solidBlock((state,world,pos)->false).blockVision((state,world,pos)->false).suffocates((state,world,pos)->false)));
         POSITIONED_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,id("positioned_block"),FabricBlockEntityTypeBuilder.create(PositionedEntity::new,POSITIONED).build());
+        TABLET=Registry.register(Registries.ITEM,id("architect_tablet"),new TabletItem(new Item.Settings().maxCount(1)));
+        TabletNetworking.init();
         ConstructorNetworking.init();
         BuildingControls.init();
         // Keep old item IDs inert for save compatibility. No use behavior, recipes or creative entries.
@@ -97,7 +100,7 @@ public final class Architectura implements ModInitializer {
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) entries.add(CONSTRUCTOR);
+                    if (!interior) entries.add(TABLET);
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }

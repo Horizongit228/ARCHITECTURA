@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.6.0 — Universal Architecture
+# ARCHITECTURA 0.6.1 — Architect's Tablet
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.6.1 — Architect's Tablet
+- The Creative catalog now offers the Architect's Tablet instead of the constructor block. The old block and item IDs remain for compatibility. K, right-click in air, or Shift+right-click while holding the tablet opens the portable studio. Save & build sets the active project; right-click an available face to place a universal block. R rotates the design 45 degrees; P changes its alignment. G cycles placement preview modes. Ctrl+K while targeting an existing constructor opens its old parameter editor; Shift+K without tablet opens the voxel editor.
+- Original 32x32 pixel-art item texture, graphite/teal/brass interface, searchable material list (registered block items, excluding architecture internals), six per-item persistent project slots. Switching projects saves the old slot; Save & build saves the selected slot. Material selection no longer requires an offhand item. Existing construction code import/export retained.
+- Tablet preview caches target geometry and highlights predicted neighboring universal outlines. Actual placement validates permissions, Creative mode, world bounds, collision and available space server-side. No intermediate placed constructor cube is necessary.
+- Five new parametric families (stair, gutter, buttress, lattice, arch ring), now 18. Homogeneous straight runs preserve their original profile rather than rounded arms, including diagonal walls. Geometry remains voxel based. Existing legacy joins and old saved constructions retained.
+- Creative only; no survival material economy, full smooth curves, persistent multi-block blueprint files, or native legacy/universal hybrid connections yet. In-game verification still required.
 
 ## 0.6.0 — Universal Architecture
 - The existing constructor block is now a universal block. K opens Studio 2.0; Shift+K opens the original voxel editor. Creative mode only. Choose 13 parametric families, dimensions, 45-degree rotation, side/top/bottom alignment, style, and automatic links. The offhand block provides the surface texture. Three live orthographic views show actual generated geometry. Parameters, material, and glass color persist in NBT.

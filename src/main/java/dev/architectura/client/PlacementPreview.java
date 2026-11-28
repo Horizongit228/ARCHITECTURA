@@ -8,6 +8,15 @@ import dev.architectura.ArchitecturalBlock;
 import dev.architectura.ConstructorEntity;
 import dev.architectura.BuildingControls;
 import dev.architectura.Blueprints;
+import dev.architectura.TabletItem;
+import dev.architectura.TabletDesign;
+import dev.architectura.TabletNetworking;
+import dev.architectura.UniversalGeometry;
+import dev.architectura.UniversalLinks;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screen.Screen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -36,6 +45,20 @@ import org.lwjgl.glfw.GLFW;
 final class PlacementPreview {
     private static int mode=1;
     static void init(){
+        UseItemCallback.EVENT.register((player,world,hand)->{
+            var stack=player.getStackInHand(hand);
+            if(world.isClient&&hand==Hand.MAIN_HAND&&player.isCreative()&&stack.getItem() instanceof TabletItem){
+                MinecraftClient.getInstance().setScreen(new UniversalScreen(stack));return TypedActionResult.success(stack);
+            }
+            return TypedActionResult.pass(stack);
+        });
+        UseBlockCallback.EVENT.register((player,world,hand,hit)->{
+            var stack=player.getStackInHand(hand);
+            if(world.isClient&&hand==Hand.MAIN_HAND&&player.isCreative()&&player.isSneaking()&&stack.getItem() instanceof TabletItem){
+                MinecraftClient.getInstance().setScreen(new UniversalScreen(stack));return ActionResult.SUCCESS;
+            }
+            return ActionResult.PASS;
+        });
         var toggle=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.preview",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_G,"category.architectura"));
         var editor=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.constructor",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_K,"category.architectura"));
         var rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.architectura.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.architectura"));
@@ -48,7 +71,10 @@ final class PlacementPreview {
             while(rotate.wasPressed()){
                 if(client.player==null||client.world==null||client.currentScreen!=null)continue;
                 var player=client.player;var c=BuildingControls.choice(player);
-                if(player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem item){
+                if(player.getMainHandStack().getItem() instanceof TabletItem){
+                    var d=TabletDesign.read(player.getMainHandStack());var s=d.spec();
+                    tabletChange(client,d.withSpec(s.rotate(Screen.hasShiftDown()?-1:1)));
+                }else if(player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem item){
                     int facing=c.facing();
                     if(facing<0){
                         facing=BuildingControls.index(player.getHorizontalFacing().getOpposite());
@@ -66,7 +92,13 @@ final class PlacementPreview {
                     ClientPlayNetworking.send(new BuildingControls.Rotate(hit.getBlockPos(),Screen.hasShiftDown()));
             }
             while(align.wasPressed()){
-                if(client.player==null||client.currentScreen!=null||!(client.player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem))continue;
+                if(client.player==null||client.currentScreen!=null)continue;
+                if(client.player.getMainHandStack().getItem() instanceof TabletItem){
+                    var d=TabletDesign.read(client.player.getMainHandStack());var s=d.spec();
+                    int next=Screen.hasControlDown()?0:Math.floorMod(s.align()+(Screen.hasShiftDown()?-1:1),7);
+                    tabletChange(client,d.withSpec(new UniversalGeometry.Spec(s.kind(),s.width(),s.height(),s.depth(),s.angle(),next,s.style(),s.auto())));continue;
+                }
+                if(!(client.player.getMainHandStack().getItem() instanceof ArchitecturalBlockItem))continue;
                 var c=BuildingControls.choice(client.player);
                 int next=Screen.hasControlDown()?0:Math.floorMod(c.alignment()+(Screen.hasShiftDown()?-1:1),6);
                 change(client,new BuildingControls.Choice(c.facing(),next));
@@ -76,6 +108,9 @@ final class PlacementPreview {
                 mode=(mode+1)%3;if(client.player!=null)client.player.sendMessage(Text.translatable("message.architectura.preview_"+mode),true);
             }
             while(editor.wasPressed()){
+                if(client.player!=null&&client.player.isCreative()&&client.currentScreen==null&&client.player.getMainHandStack().getItem() instanceof TabletItem&&!Screen.hasControlDown()){
+                    client.setScreen(new UniversalScreen(client.player.getMainHandStack()));continue;
+                }
                 if(client.player!=null&&client.player.isCreative()&&client.world!=null&&client.currentScreen==null
                     &&client.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK
                     &&client.world.getBlockEntity(hit.getBlockPos()) instanceof ConstructorEntity cell)
@@ -83,6 +118,12 @@ final class PlacementPreview {
             }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(PlacementPreview::render);
+    }
+    private static void tabletChange(MinecraftClient client,TabletDesign.Design design){
+        if(!client.player.isCreative()||!ClientPlayNetworking.canSend(TabletNetworking.Save.ID))return;
+        var stack=client.player.getMainHandStack();int slot=TabletDesign.active(stack);
+        TabletDesign.save(stack,slot,design);
+        ClientPlayNetworking.send(new TabletNetworking.Save(slot,design.spec().data(),design.material(),design.glass()));
     }
     private static void blueprint(MinecraftClient client,boolean paste){
         if(client.player!=null&&client.player.isCreative()&&client.currentScreen==null
@@ -101,6 +142,7 @@ final class PlacementPreview {
             ||!(client.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return;
         var stack=client.player.getMainHandStack();
         BlockPos pos;BlockState state;VoxelShape shape;boolean allowed;
+        if(stack.getItem() instanceof TabletItem){renderTablet(context,client,hit);return;}
         if(!(stack.getItem() instanceof ArchitecturalBlockItem item))return;
         var placement=item.getPlacementContext(new ItemPlacementContext(client.player,Hand.MAIN_HAND,stack,hit));
         if(placement==null)return;
@@ -127,5 +169,33 @@ final class PlacementPreview {
             WorldRenderer.drawShapeOutline(matrices,lines,VoxelShapes.cuboid(-half,0,-w,half,diagonal.diagonalHeight(),w),0,0,0,r,g,b,.85f,false);
             matrices.pop();
         }else WorldRenderer.drawShapeOutline(matrices,lines,shape,x,y,z,r,g,b,.85f,false);
+    }
+    private record PreviewKey(net.minecraft.world.World world,BlockPos pos,TabletDesign.Design design,java.util.List<UniversalGeometry.Neighbor> neighbors){}
+    private static PreviewKey lastKey;
+    private static UniversalGeometry.Mesh cachedMesh;
+    private static VoxelShape cachedShape;
+    private static void renderTablet(WorldRenderContext context,MinecraftClient client,BlockHitResult hit){
+        var pos=hit.getBlockPos().offset(hit.getSide());var design=TabletDesign.read(client.player.getMainHandStack());
+        var neighbors=UniversalLinks.neighbors(client.world,pos);
+        var key=new PreviewKey(client.world,pos,design,neighbors);
+        if(!key.equals(lastKey)){lastKey=key;cachedMesh=UniversalGeometry.build(design.spec(),neighbors);cachedShape=ConstructorEntity.collision(cachedMesh.all());}
+        boolean allowed=client.player.isCreative()&&client.world.isChunkLoaded(pos)&&!client.world.isOutOfHeightLimit(pos)
+            &&client.world.getWorldBorder().contains(pos)&&client.player.canModifyAt(client.world,pos)&&client.world.getBlockState(pos).isAir()
+            &&client.world.doesNotIntersectEntities(null,cachedShape.offset(pos.getX(),pos.getY(),pos.getZ()));
+        var cam=context.camera().getPos();var m=context.matrixStack();var consumers=context.consumers();
+        double x=pos.getX()-cam.x,y=pos.getY()-cam.y,z=pos.getZ()-cam.z;
+        if(mode==2&&allowed){m.push();m.translate(x,y,z);
+            ConstructorRenderer.renderMesh(cachedMesh,net.minecraft.registry.Registries.BLOCK.get(design.material()),design.glass(),m,consumers,WorldRenderer.getLightmapCoordinates(client.world,pos),OverlayTexture.DEFAULT_UV);
+            m.pop();}
+        var lines=consumers.getBuffer(RenderLayer.getLines());
+        WorldRenderer.drawShapeOutline(m,lines,cachedShape,x,y,z,allowed?.25f:1f,allowed?1f:.22f,allowed?.65f:.15f,.85f,false);
+        if(allowed)for(var n:neighbors){
+            if(!UniversalGeometry.connects(design.spec(),n.spec(),n.dx(),n.dy(),n.dz()))continue;
+            var q=pos.add(n.dx(),n.dy(),n.dz());
+            var links=new java.util.ArrayList<>(UniversalLinks.neighbors(client.world,q));
+            links.add(new UniversalGeometry.Neighbor(-n.dx(),-n.dy(),-n.dz(),design.spec()));
+            var next=UniversalGeometry.build(n.spec(),links);
+            WorldRenderer.drawShapeOutline(m,lines,ConstructorEntity.collision(next.all()),q.getX()-cam.x,q.getY()-cam.y,q.getZ()-cam.z,.25f,.75f,1f,.55f,false);
+        }
     }
 }

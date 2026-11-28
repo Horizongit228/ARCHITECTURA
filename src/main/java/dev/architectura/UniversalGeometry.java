@@ -5,8 +5,8 @@ import java.util.List;
 
 /** Pure, deterministic parametric grid geometry. Parameters and texture are independent. */
 public final class UniversalGeometry {
-    public static final String[] KINDS={"wall","slab","beam","column","border","window","rail","roof","arch","cornice","curve","dome","vault"};
-    public static final int WALL=0,SLAB=1,BEAM=2,COLUMN=3,BORDER=4,WINDOW=5,RAIL=6,ROOF=7,ARCH=8,CORNICE=9,CURVE=10,DOME=11,VAULT=12;
+    public static final String[] KINDS={"wall","slab","beam","column","border","window","rail","roof","arch","cornice","curve","dome","vault","stair","gutter","buttress","lattice","arch_ring"};
+    public static final int WALL=0,SLAB=1,BEAM=2,COLUMN=3,BORDER=4,WINDOW=5,RAIL=6,ROOF=7,ARCH=8,CORNICE=9,CURVE=10,DOME=11,VAULT=12,STAIR=13,GUTTER=14,BUTTRESS=15,LATTICE=16,ARCH_RING=17;
     private UniversalGeometry(){}
     public record Spec(int kind,int width,int height,int depth,int angle,int align,int style,boolean auto) {
         public boolean valid(){return kind>=0&&kind<KINDS.length&&width>=1&&width<=16&&height>=1&&height<=16&&depth>=1&&depth<=16&&angle>=0&&angle<8&&align>=0&&align<7&&style>=0&&style<5;}
@@ -17,8 +17,8 @@ public final class UniversalGeometry {
         }
         public Spec rotate(int steps){return new Spec(kind,width,height,depth,Math.floorMod(angle+steps,8),align,style,auto);}
         public static Spec preset(int kind){
-            int w=switch(kind){case COLUMN->10;case BORDER->6;case WINDOW->2;case SLAB->16;default->4;};
-            int h=switch(kind){case BEAM,BORDER,SLAB->4;case CORNICE->5;default->16;};
+            int w=switch(kind){case COLUMN->10;case BORDER,GUTTER->6;case LATTICE->2;case WINDOW->2;case SLAB->16;default->4;};
+            int h=switch(kind){case BEAM,BORDER,SLAB,GUTTER->4;case CORNICE->5;default->16;};
             return new Spec(kind,w,h,kind==WINDOW?4:kind==ARCH?8:16,0,0,0,true);
         }
     }
@@ -39,7 +39,7 @@ public final class UniversalGeometry {
             case WALL,BORDER->!glass&&centered(v,w)&&y<h;
             case SLAB->!glass&&y<h&&centered(u,w)&&centered(v,d);
             case BEAM->!glass&&centered(v,w)&&centered(y-8,h/2);
-            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?Math.max(Math.abs(u),Math.abs(v))<w:Math.abs(u)+Math.abs(v)<w*1.35);
+            case COLUMN->!glass&&y<h&&(s.style==0?sq(u)+sq(v)<=sq(w):s.style==1?centered(u,w)&&centered(v,w):Math.abs(u)+Math.abs(v)<w*1.35);
             case WINDOW->{
                 double rim=Math.min(6,s.width),dep=Math.max(2,Math.min(12,s.depth))/2.0;
                 boolean aperture=Math.abs(u)<8&&y<h;
@@ -68,6 +68,11 @@ public final class UniversalGeometry {
                 double n=sq(v/r)+sq(q);
                 yield !glass&&n<=1&&n>=Math.max(0,1-s.width/12.0);
             }
+            case STAIR->!glass&&centered(u,d)&&y<Math.min(h,Math.ceil((v+8)/(16.0/(s.style+2)))*h/(s.style+2));
+            case GUTTER->!glass&&centered(v,w)&&y<h&&(y<Math.min(2,h)||Math.abs(v)>=Math.max(0,w-1.5));
+            case BUTTRESS->!glass&&centered(u,w)&&y<h&&v>=-d&&v<d*(1-y/h);
+            case LATTICE->!glass&&y<h&&centered(v,d/4)&&(Math.abs(u)>=7||y<1||y>=h-1||Math.floorMod((int)Math.floor(u+8),(s.style+3))<Math.min(2,s.width)||Math.floorMod((int)y,s.style+3)<1);
+            case ARCH_RING->!glass&&centered(v,d)&&y<h&&Math.abs(Math.sqrt(sq(u)+sq(y))-(Math.min(h,8)-s.width/2.0))<=s.width/2.0;
             default->false;
         };
     }
@@ -124,6 +129,9 @@ public final class UniversalGeometry {
         List<Neighbor> links=new ArrayList<>();for(var n:neighbors)if(connects(s,n.spec,n.dx,n.dy,n.dz))links.add(n);
         if(links.isEmpty())return base(s);
         if(s.kind==WINDOW)return window(s,links);
+        // Preserve the exact profile along a homogeneous straight run,
+        // instead of rasterizing a series of rounded endpoint arms.
+        if(links.stream().allMatch(n->n.dy==0&&axis(s,n.dx,n.dz)&&n.spec.width==s.width&&n.spec.height==s.height&&n.spec.align==s.align&&n.spec.style==s.style&&axis(n.spec,n.dx,n.dz)))return base(s);
         double[] c=center(s);
         long[] out=new long[64];
         for(var n:links){
@@ -153,8 +161,8 @@ public final class UniversalGeometry {
             if((ex==0&&x==0)||(ex==16&&x==15)||(ez==0&&z==0)||(ez==16&&z==15))edgeT=1;
             double w=(s.width+(endWidth-s.width)*edgeT)/2,h=s.height+(endHeight-s.height)*edgeT;
             boolean seam=false;
-            if((ex==0&&x==0)||(ex==16&&x==15)){if(!centered(z+.5-ez,endWidth/2))continue;seam=true;}
-            if((ez==0&&z==0)||(ez==16&&z==15)){if(!centered(x+.5-ex,endWidth/2))continue;seam=true;}
+            if(ez!=0&&ez!=16&&((ex==0&&x==0)||(ex==16&&x==15))){if(!centered(z+.5-ez,endWidth/2))continue;seam=true;}
+            if(ex!=0&&ex!=16&&((ez==0&&z==0)||(ez==16&&z==15))){if(!centered(x+.5-ex,endWidth/2))continue;seam=true;}
             if(!seam&&d>=w*w)continue;
             for(int y=0;y<16;y++){
                 boolean fill=s.kind==BEAM?centered(y+.5-8,h/2):s.kind==RAIL?

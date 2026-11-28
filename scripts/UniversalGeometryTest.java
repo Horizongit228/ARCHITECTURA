@@ -28,6 +28,10 @@ public class UniversalGeometryTest {
             var wall=s(0,0,0,width,16);
             check(GridGeometry.count(UniversalGeometry.base(wall).all())==width*16*16,"exact wall width "+width);
         }
+        var diag=s(0,1,0,6,16);
+        var straight=UniversalGeometry.build(diag,List.of(new UniversalGeometry.Neighbor(1,0,1,diag),new UniversalGeometry.Neighbor(-1,0,-1,diag)));
+        check(java.util.Arrays.equals(straight.solid(),UniversalGeometry.base(diag).solid()),"straight diagonal stable");
+        for(int kind=13;kind<UniversalGeometry.KINDS.length;kind++)check(GridGeometry.valid(UniversalGeometry.base(UniversalGeometry.Spec.preset(kind)).all()),"new kind "+kind);
         System.out.println("Universal parametric geometry tests passed");
     }
 }
