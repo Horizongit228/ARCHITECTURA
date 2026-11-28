@@ -54,6 +54,8 @@ jobs:
                       for variant in states.values():
                           model=variant['model'].split(':',1)[1]
                           assert f'assets/architectura/models/{model}.json' in names, model
+                          resolved=resolve_model(f'assets/architectura/models/{model}.json')
+                          assert resolved.get('elements'), model
                       if s.get('joinProfile') in ('spatial','roof') or s['id'].startswith(('diagonal_','slope_')):
                           for model in {v['model'].split(':',1)[1] for v in states.values()}:
                               mesh=resolve_model(f'assets/architectura/models/{model}.json')

@@ -8,6 +8,8 @@ if root.exists():
     shutil.rmtree(root)
 root.mkdir(parents=True)
 shared=set()
+model_aliases={}
+material_models={}
 def compact(data):
     return json.dumps(data,ensure_ascii=False,separators=(",",":"),sort_keys=True)
 def write(path, data):
@@ -20,6 +22,27 @@ def write(path, data):
             shared.add(digest)
             write("assets/architectura/models/block/shared/"+digest+".json",template)
         data={"parent":"architectura:block/shared/"+digest,"textures":data["textures"]}
+        # Keep public base/item model paths. Internal state variants can
+        # point directly at a canonical material/geometry combination.
+        ref="architectura:"+path.removeprefix("assets/architectura/models/").removesuffix(".json")
+        key=compact(data)
+        name=path.rsplit("/",1)[1]
+        is_variant=any(token in name for token in ("_auto_","_join_","_window_")) or name.endswith("_ns.json")
+        if is_variant:
+            canonical=material_models.get(key)
+            if canonical is None:
+                digest=hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+                canonical="architectura:block/v/"+digest
+                material_models[key]=canonical
+                variant_path="assets/architectura/models/block/v/"+digest+".json"
+                q=root/variant_path
+                q.parent.mkdir(parents=True,exist_ok=True)
+                q.write_text(key,encoding="utf-8")
+            model_aliases[ref]=canonical
+            return
+        material_models.setdefault(key,ref)
+    if path.startswith("assets/architectura/blockstates/") and "variants" in data:
+        data={"variants":{k:{**v,"model":model_aliases.get(v["model"],v["model"])} for k,v in data["variants"].items()}}
     p=root/path
     p.parent.mkdir(parents=True,exist_ok=True)
     p.write_text(compact(data),encoding="utf-8")

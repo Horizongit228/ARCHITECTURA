@@ -51,7 +51,7 @@ for sid in ("window_frame","cross_window","window_tall","window_triple"):
         assert not frame&glass
         assert {(x,y) for x,y,z in frame|glass}=={(x,y) for x in range(16) for y in range(16)}
         for bit,point in ((1,(0,8,8)),(2,(15,8,8)),(4,(8,0,8)),(8,(8,15,8))):
-            assert (point in frame)==(not bool(mask&(1<<bit)))
+            assert (point in frame)==(not bool(mask&bit)), (sid,mask,bit)
     assert not window_frame_boxes(s,15,True)
     assert window_frame_boxes(s,0,False)==s["boxes"]
 import math
