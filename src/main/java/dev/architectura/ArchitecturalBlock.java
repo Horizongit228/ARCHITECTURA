@@ -1,0 +1,61 @@
+package dev.architectura;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.DirectionProperty;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.BlockMirror;
+import net.minecraft.util.BlockRotation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
+import java.util.EnumMap;
+
+public final class ArchitecturalBlock extends Block {
+    public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
+    private final String material, shapeId;
+    private final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+
+    public ArchitecturalBlock(String material, Architectura.Shape definition, Settings settings) {
+        super(settings);
+        this.material = material;
+        this.shapeId = definition.id();
+        setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+        for (Direction direction : Direction.Type.HORIZONTAL) {
+            VoxelShape result = VoxelShapes.empty();
+            int turns = switch (direction) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+            for (int[] box : definition.boxes()) {
+                int x1=box[0], y1=box[1], z1=box[2], x2=box[3], y2=box[4], z2=box[5];
+                for (int i=0; i<turns; i++) {
+                    int nx1=16-z2, nx2=16-z1;
+                    z1=x1; z2=x2; x1=nx1; x2=nx2;
+                }
+                result=VoxelShapes.union(result, createCuboidShape(x1,y1,z1,x2,y2,z2));
+            }
+            shapes.put(direction,result);
+        }
+    }
+    public String material() { return material; }
+    public String shapeId() { return shapeId; }
+    @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING); }
+    @Override public BlockState getPlacementState(ItemPlacementContext context) {
+        return getDefaultState().with(FACING, context.getHorizontalPlayerFacing().getOpposite());
+    }
+    @Override public BlockState rotate(BlockState state, BlockRotation rotation) {
+        return state.with(FACING, rotation.rotate(state.get(FACING)));
+    }
+    @Override public BlockState mirror(BlockState state, BlockMirror mirror) {
+        return rotate(state, mirror.getRotation(state.get(FACING)));
+    }
+    @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return shapes.get(state.get(FACING));
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return shapes.get(state.get(FACING));
+    }
+}

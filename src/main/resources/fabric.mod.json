@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "architectura",
+  "version": "${version}",
+  "name": "ARCHITECTURA",
+  "description": "A modular architectural construction toolkit",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.architectura.Architectura"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

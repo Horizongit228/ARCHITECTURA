@@ -1,0 +1,1028 @@
+{
+  "materials": [
+    {
+      "id": "stone",
+      "en": "Stone",
+      "ru": "Камень",
+      "texture": "stone",
+      "wood": false
+    },
+    {
+      "id": "stone_bricks",
+      "en": "Stone Bricks",
+      "ru": "Каменные кирпичи",
+      "texture": "stone_bricks",
+      "wood": false
+    },
+    {
+      "id": "smooth_stone",
+      "en": "Smooth Stone",
+      "ru": "Гладкий камень",
+      "texture": "smooth_stone",
+      "wood": false
+    },
+    {
+      "id": "polished_andesite",
+      "en": "Polished Andesite",
+      "ru": "Полированный андезит",
+      "texture": "polished_andesite",
+      "wood": false
+    },
+    {
+      "id": "polished_diorite",
+      "en": "Polished Diorite",
+      "ru": "Полированный диорит",
+      "texture": "polished_diorite",
+      "wood": false
+    },
+    {
+      "id": "polished_granite",
+      "en": "Polished Granite",
+      "ru": "Полированный гранит",
+      "texture": "polished_granite",
+      "wood": false
+    },
+    {
+      "id": "polished_deepslate",
+      "en": "Polished Deepslate",
+      "ru": "Полированный глубинный сланец",
+      "texture": "polished_deepslate",
+      "wood": false
+    },
+    {
+      "id": "deepslate_bricks",
+      "en": "Deepslate Bricks",
+      "ru": "Глубинносланцевые кирпичи",
+      "texture": "deepslate_bricks",
+      "wood": false
+    },
+    {
+      "id": "quartz_block",
+      "en": "Quartz",
+      "ru": "Кварц",
+      "texture": "quartz_block_side",
+      "wood": false
+    },
+    {
+      "id": "sandstone",
+      "en": "Sandstone",
+      "ru": "Песчаник",
+      "texture": "sandstone",
+      "wood": false
+    },
+    {
+      "id": "red_sandstone",
+      "en": "Red Sandstone",
+      "ru": "Красный песчаник",
+      "texture": "red_sandstone",
+      "wood": false
+    },
+    {
+      "id": "bricks",
+      "en": "Bricks",
+      "ru": "Кирпичи",
+      "texture": "bricks",
+      "wood": false
+    },
+    {
+      "id": "blackstone",
+      "en": "Blackstone",
+      "ru": "Чернит",
+      "texture": "blackstone",
+      "wood": false
+    },
+    {
+      "id": "prismarine_bricks",
+      "en": "Prismarine Bricks",
+      "ru": "Призмариновые кирпичи",
+      "texture": "prismarine_bricks",
+      "wood": false
+    },
+    {
+      "id": "white_concrete",
+      "en": "White Concrete",
+      "ru": "Белый бетон",
+      "texture": "white_concrete",
+      "wood": false
+    },
+    {
+      "id": "gray_concrete",
+      "en": "Gray Concrete",
+      "ru": "Серый бетон",
+      "texture": "gray_concrete",
+      "wood": false
+    },
+    {
+      "id": "oak_planks",
+      "en": "Oak",
+      "ru": "Дуб",
+      "texture": "oak_planks",
+      "wood": true
+    },
+    {
+      "id": "spruce_planks",
+      "en": "Spruce",
+      "ru": "Ель",
+      "texture": "spruce_planks",
+      "wood": true
+    },
+    {
+      "id": "birch_planks",
+      "en": "Birch",
+      "ru": "Берёза",
+      "texture": "birch_planks",
+      "wood": true
+    },
+    {
+      "id": "dark_oak_planks",
+      "en": "Dark Oak",
+      "ru": "Тёмный дуб",
+      "texture": "dark_oak_planks",
+      "wood": true
+    },
+    {
+      "id": "cherry_planks",
+      "en": "Cherry",
+      "ru": "Вишня",
+      "texture": "cherry_planks",
+      "wood": true
+    },
+    {
+      "id": "mangrove_planks",
+      "en": "Mangrove",
+      "ru": "Мангровое дерево",
+      "texture": "mangrove_planks",
+      "wood": true
+    }
+  ],
+  "shapes": [
+    {
+      "id": "column",
+      "en": "Column",
+      "ru": "Колонна",
+      "boxes": [
+        [
+          4,
+          0,
+          4,
+          12,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "column_base",
+      "en": "Column Base",
+      "ru": "База колонны",
+      "boxes": [
+        [
+          1,
+          0,
+          1,
+          15,
+          3,
+          15
+        ],
+        [
+          3,
+          3,
+          3,
+          13,
+          6,
+          13
+        ],
+        [
+          4,
+          6,
+          4,
+          12,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "capital",
+      "en": "Capital",
+      "ru": "Капитель",
+      "boxes": [
+        [
+          4,
+          0,
+          4,
+          12,
+          10,
+          12
+        ],
+        [
+          3,
+          10,
+          3,
+          13,
+          13,
+          13
+        ],
+        [
+          1,
+          13,
+          1,
+          15,
+          16,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "pilaster",
+      "en": "Pilaster",
+      "ru": "Пилястра",
+      "boxes": [
+        [
+          4,
+          0,
+          0,
+          12,
+          16,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "vertical_slab",
+      "en": "Vertical Slab",
+      "ru": "Вертикальная плита",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          16,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "thin_wall",
+      "en": "Thin Wall",
+      "ru": "Тонкая стена",
+      "boxes": [
+        [
+          0,
+          0,
+          6,
+          16,
+          16,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "panel",
+      "en": "Wall Panel",
+      "ru": "Стеновая панель",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          16,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "low_slab",
+      "en": "Floor Slab",
+      "ru": "Нижняя плита",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          4,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "upper_slab",
+      "en": "Ceiling Slab",
+      "ru": "Верхняя плита",
+      "boxes": [
+        [
+          0,
+          12,
+          0,
+          16,
+          16,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "beam",
+      "en": "Beam",
+      "ru": "Балка",
+      "boxes": [
+        [
+          0,
+          6,
+          6,
+          16,
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "cornice",
+      "en": "Cornice",
+      "ru": "Карниз",
+      "boxes": [
+        [
+          0,
+          10,
+          0,
+          16,
+          13,
+          8
+        ],
+        [
+          0,
+          13,
+          0,
+          16,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "skirting",
+      "en": "Skirting",
+      "ru": "Плинтус",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          2,
+          4
+        ],
+        [
+          0,
+          2,
+          0,
+          16,
+          5,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "baluster",
+      "en": "Baluster",
+      "ru": "Балясина",
+      "boxes": [
+        [
+          3,
+          0,
+          3,
+          13,
+          2,
+          13
+        ],
+        [
+          6,
+          2,
+          6,
+          10,
+          14,
+          10
+        ],
+        [
+          3,
+          14,
+          3,
+          13,
+          16,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "railing",
+      "en": "Railing",
+      "ru": "Перила",
+      "boxes": [
+        [
+          0,
+          12,
+          6,
+          16,
+          15,
+          10
+        ],
+        [
+          2,
+          0,
+          7,
+          4,
+          12,
+          9
+        ],
+        [
+          12,
+          0,
+          7,
+          14,
+          12,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "window_frame",
+      "en": "Window Frame",
+      "ru": "Оконная рама",
+      "boxes": [
+        [
+          0,
+          0,
+          6,
+          2,
+          16,
+          10
+        ],
+        [
+          14,
+          0,
+          6,
+          16,
+          16,
+          10
+        ],
+        [
+          2,
+          0,
+          6,
+          14,
+          2,
+          10
+        ],
+        [
+          2,
+          14,
+          6,
+          14,
+          16,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "cross_window",
+      "en": "Cross Window",
+      "ru": "Крестовая рама",
+      "boxes": [
+        [
+          0,
+          0,
+          6,
+          2,
+          16,
+          10
+        ],
+        [
+          14,
+          0,
+          6,
+          16,
+          16,
+          10
+        ],
+        [
+          2,
+          0,
+          6,
+          14,
+          2,
+          10
+        ],
+        [
+          2,
+          14,
+          6,
+          14,
+          16,
+          10
+        ],
+        [
+          7,
+          2,
+          6,
+          9,
+          14,
+          10
+        ],
+        [
+          2,
+          7,
+          6,
+          7,
+          9,
+          10
+        ],
+        [
+          9,
+          7,
+          6,
+          14,
+          9,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "arch_left",
+      "en": "Arch Left",
+      "ru": "Левая часть арки",
+      "boxes": [
+        [
+          0,
+          0,
+          4,
+          4,
+          16,
+          12
+        ],
+        [
+          4,
+          8,
+          4,
+          8,
+          16,
+          12
+        ],
+        [
+          8,
+          12,
+          4,
+          12,
+          16,
+          12
+        ],
+        [
+          12,
+          14,
+          4,
+          16,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "arch_right",
+      "en": "Arch Right",
+      "ru": "Правая часть арки",
+      "boxes": [
+        [
+          12,
+          0,
+          4,
+          16,
+          16,
+          12
+        ],
+        [
+          8,
+          8,
+          4,
+          12,
+          16,
+          12
+        ],
+        [
+          4,
+          12,
+          4,
+          8,
+          16,
+          12
+        ],
+        [
+          0,
+          14,
+          4,
+          4,
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "arch_keystone",
+      "en": "Keystone",
+      "ru": "Замковый камень",
+      "boxes": [
+        [
+          0,
+          12,
+          4,
+          16,
+          16,
+          12
+        ],
+        [
+          6,
+          8,
+          3,
+          10,
+          12,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "roof_step",
+      "en": "Stepped Roof",
+      "ru": "Ступенчатый скат",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          4,
+          16
+        ],
+        [
+          0,
+          4,
+          0,
+          16,
+          8,
+          12
+        ],
+        [
+          0,
+          8,
+          0,
+          16,
+          12,
+          8
+        ],
+        [
+          0,
+          12,
+          0,
+          16,
+          16,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "roof_ridge",
+      "en": "Roof Ridge",
+      "ru": "Конёк крыши",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          4,
+          16
+        ],
+        [
+          0,
+          4,
+          4,
+          16,
+          8,
+          12
+        ],
+        [
+          0,
+          8,
+          6,
+          16,
+          12,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "buttress",
+      "en": "Buttress",
+      "ru": "Контрфорс",
+      "boxes": [
+        [
+          4,
+          0,
+          0,
+          12,
+          16,
+          4
+        ],
+        [
+          4,
+          0,
+          4,
+          12,
+          12,
+          8
+        ],
+        [
+          4,
+          0,
+          8,
+          12,
+          8,
+          12
+        ],
+        [
+          4,
+          0,
+          12,
+          12,
+          4,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "pedestal",
+      "en": "Pedestal",
+      "ru": "Пьедестал",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          3,
+          16
+        ],
+        [
+          2,
+          3,
+          2,
+          14,
+          13,
+          14
+        ],
+        [
+          0,
+          13,
+          0,
+          16,
+          16,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "lattice",
+      "en": "Lattice",
+      "ru": "Решётка",
+      "boxes": [
+        [
+          2,
+          0,
+          7,
+          4,
+          16,
+          9
+        ],
+        [
+          7,
+          0,
+          7,
+          9,
+          16,
+          9
+        ],
+        [
+          12,
+          0,
+          7,
+          14,
+          16,
+          9
+        ],
+        [
+          0,
+          3,
+          7,
+          2,
+          5,
+          9
+        ],
+        [
+          4,
+          3,
+          7,
+          7,
+          5,
+          9
+        ],
+        [
+          9,
+          3,
+          7,
+          12,
+          5,
+          9
+        ],
+        [
+          14,
+          3,
+          7,
+          16,
+          5,
+          9
+        ],
+        [
+          0,
+          11,
+          7,
+          2,
+          13,
+          9
+        ],
+        [
+          4,
+          11,
+          7,
+          7,
+          13,
+          9
+        ],
+        [
+          9,
+          11,
+          7,
+          12,
+          13,
+          9
+        ],
+        [
+          14,
+          11,
+          7,
+          16,
+          13,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "table",
+      "en": "Table",
+      "ru": "Стол",
+      "boxes": [
+        [
+          0,
+          13,
+          0,
+          16,
+          16,
+          16
+        ],
+        [
+          1,
+          0,
+          1,
+          4,
+          13,
+          4
+        ],
+        [
+          12,
+          0,
+          1,
+          15,
+          13,
+          4
+        ],
+        [
+          1,
+          0,
+          12,
+          4,
+          13,
+          15
+        ],
+        [
+          12,
+          0,
+          12,
+          15,
+          13,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "bench",
+      "en": "Bench",
+      "ru": "Скамья",
+      "boxes": [
+        [
+          0,
+          7,
+          1,
+          16,
+          10,
+          15
+        ],
+        [
+          1,
+          0,
+          2,
+          4,
+          7,
+          14
+        ],
+        [
+          12,
+          0,
+          2,
+          15,
+          7,
+          14
+        ],
+        [
+          0,
+          10,
+          1,
+          16,
+          16,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "shelf",
+      "en": "Shelf",
+      "ru": "Полка",
+      "boxes": [
+        [
+          0,
+          7,
+          0,
+          16,
+          10,
+          12
+        ],
+        [
+          2,
+          1,
+          0,
+          4,
+          7,
+          5
+        ],
+        [
+          12,
+          1,
+          0,
+          14,
+          7,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "corner",
+      "en": "Corner Wall",
+      "ru": "Угловая стена",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          16,
+          16,
+          4
+        ],
+        [
+          0,
+          0,
+          4,
+          4,
+          16,
+          16
+        ]
+      ]
+    }
+  ]
+}

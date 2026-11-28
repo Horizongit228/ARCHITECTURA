@@ -1,0 +1,31 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+}
+version = project.mod_version
+group = 'dev.architectura'
+base { archivesName = 'architectura' }
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+def generated = layout.buildDirectory.dir('generated/architecture')
+tasks.register('generateArchitecture', Exec) {
+    inputs.file('src/main/resources/architectura_catalog.json')
+    inputs.file('scripts/generate.py')
+    outputs.dir(generated)
+    commandLine(System.getenv('PYTHON') ?: 'python3', 'scripts/generate.py', generated.get().asFile.absolutePath)
+}
+sourceSets.main.resources.srcDir(generated)
+tasks.named('processResources') {
+    dependsOn tasks.named('generateArchitecture')
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
