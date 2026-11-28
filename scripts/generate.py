@@ -145,6 +145,17 @@ write("assets/architectura/models/item/precision_chisel.json",{"parent":"minecra
 write("data/architectura/recipe/precision_chisel.json",{"type":"minecraft:crafting_shaped","pattern":["  I"," C ","S  "],"key":{"I":{"item":"minecraft:iron_ingot"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"}},"result":{"id":"architectura:precision_chisel","count":1}})
 write("assets/architectura/blockstates/multipart_cell.json",{"variants":{"":{"model":"architectura:block/multipart_cell"}}})
 write("assets/architectura/models/block/multipart_cell.json",{"textures":{"particle":"minecraft:block/stone"},"elements":[]})
+for name,tex,pattern,keys,english,russian in [
+    ("micro_chisel","golden_hoe",["  G"," C ","S  "],{"G":"gold_ingot","C":"copper_ingot","S":"stick"},"Micro Chisel","Микрорезец"),
+    ("positioner","compass_16",[" I ","ICI"," I "],{"I":"iron_ingot","C":"copper_ingot"},"Precision Positioner","Позиционер деталей"),
+    ("scaler","spyglass",[" A ","ICI"," S "],{"A":"amethyst_shard","I":"iron_ingot","C":"copper_ingot","S":"stick"},"Precision Scaler","Масштабатор деталей")
+]:
+    en["item.architectura."+name]=english
+    ru["item.architectura."+name]=russian
+    write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/"+tex}})
+    write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":{k:{"item":"minecraft:"+v} for k,v in keys.items()},"result":{"id":"architectura:"+name,"count":1}})
+en["message.architectura.transform"]="Position: %s, %s, %s | Size: %s/16"
+ru["message.architectura.transform"]="Положение: %s, %s, %s | Размер: %s/16"
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
 print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks and associated resources")

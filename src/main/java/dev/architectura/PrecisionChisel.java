@@ -15,7 +15,9 @@ import net.minecraft.world.World;
 
 /** Main hand: chisel; offhand: a fixed architectural block. Shift selects quarter size. */
 public final class PrecisionChisel extends Item {
-    public PrecisionChisel() { super(new Settings().maxCount(1)); }
+    private final boolean fine;
+    public PrecisionChisel() { this(false); }
+    public PrecisionChisel(boolean fine) { super(new Settings().maxCount(1)); this.fine=fine; }
     static ActionResult notice(ItemUsageContext c,String key) {
         if(!c.getWorld().isClient && c.getPlayer()!=null)c.getPlayer().sendMessage(Text.translatable("message.architectura."+key),true);
         return ActionResult.SUCCESS;
@@ -41,7 +43,7 @@ public final class PrecisionChisel extends Item {
         if(!player.canModifyAt(world,pos) || !player.canModifyAt(world,clicked))return ActionResult.FAIL;
         boolean existing=world.getBlockState(pos).isOf(Architectura.CELL);
         if(!existing && !world.getBlockState(pos).isAir())return notice(c,"part_occupied");
-        int size=player.isSneaking()?4:8;
+        int size=fine?(player.isSneaking()?1:2):(player.isSneaking()?4:8);
         var local=local(hit,pos);
         Direction facing=block.placementFacing(world,pos,side,player.getHorizontalFacing().getOpposite(),false);
         if(world.getBlockEntity(clicked) instanceof MultipartEntity neighbor) {

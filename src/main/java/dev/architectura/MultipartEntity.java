@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class MultipartEntity extends BlockEntity {
-    public static final int LIMIT=8;
+    public static final int LIMIT=24;
     private final List<MultipartPart> parts=new ArrayList<>();
     private VoxelShape shape=VoxelShapes.empty();
     public MultipartEntity(BlockPos pos, BlockState state) { super(Architectura.CELL_TYPE,pos,state); }

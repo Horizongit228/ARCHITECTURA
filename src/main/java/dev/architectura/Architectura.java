@@ -25,7 +25,7 @@ import java.util.Objects;
 public final class Architectura implements ModInitializer {
     public static final String ID = "architectura";
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
-    public static Item HAMMER, BRUSH, PRECISION;
+    public static Item HAMMER, BRUSH, PRECISION, MICRO, POSITIONER, SCALER;
     public static MultipartCell CELL;
     public static BlockEntityType<MultipartEntity> CELL_TYPE;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
@@ -60,6 +60,9 @@ public final class Architectura implements ModInitializer {
         CELL = Registry.register(Registries.BLOCK, id("multipart_cell"), new MultipartCell(AbstractBlock.Settings.create().strength(1.5f).nonOpaque().dynamicBounds().dropsNothing().pistonBehavior(PistonBehavior.BLOCK)));
         CELL_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("multipart_cell"), FabricBlockEntityTypeBuilder.create(MultipartEntity::new, CELL).build());
         PRECISION = Registry.register(Registries.ITEM, id("precision_chisel"), new PrecisionChisel());
+        MICRO = Registry.register(Registries.ITEM, id("micro_chisel"), new PrecisionChisel(true));
+        POSITIONER = Registry.register(Registries.ITEM, id("positioner"), new TransformTool(false));
+        SCALER = Registry.register(Registries.ITEM, id("scaler"), new TransformTool(true));
         HAMMER = Registry.register(Registries.ITEM, id("architect_hammer"), new ArchitectTool(false));
         BRUSH = Registry.register(Registries.ITEM, id("material_brush"), new ArchitectTool(true));
         registerGroup("structures", "stone_column", false);
@@ -72,12 +75,12 @@ public final class Architectura implements ModInitializer {
                 .entries((context, entries) -> {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
                         boolean furniture = switch (block.shapeId()) {
-                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat" -> true;
+                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough" -> true;
                             default -> false;
                         };
                         if (furniture == interior) entries.add(block);
                     }
-                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); }
+                    if (!interior) { entries.add(HAMMER); entries.add(BRUSH); entries.add(PRECISION); entries.add(MICRO); entries.add(POSITIONER); entries.add(SCALER); }
                 }).build();
         Registry.register(Registries.ITEM_GROUP, id(name), group);
     }

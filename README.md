@@ -1,6 +1,13 @@
-# ARCHITECTURA 0.3.3 — Spatial Connections
+# ARCHITECTURA 0.4.0
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.4.0
+- New architectural catalog entries and materials.
+- Micro Chisel: right-click with an architectural block in the offhand for 1/8-scale parts; sneak-right-click for 1/16.
+- Precision Positioner: right-click an existing part's face to move it by 1/16 block along the face normal; sneak to reverse.
+- Precision Scaler: right-click an existing part to double its size; sneak to halve it. Size is bounded between 1/16 and one block, and occupied slots are rejected.
+- Up to 24 nonoverlapping parts per cell. Existing NBT and block identifiers retained. Back up worlds before updating; client and server require matching versions. No in-game testing performed.
 
 ## 0.3.3: Spatial Connections
 - 92 forms, 32 materials, 2944 registered architectural blocks.
