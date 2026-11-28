@@ -1,0 +1,49 @@
+name: Build ARCHITECTURA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - name: Build remapped mod
+        run: gradle build --no-daemon --stacktrace
+      - name: Verify packaged resources
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, zipfile
+          catalog=json.loads(pathlib.Path('src/main/resources/architectura_catalog.json').read_text())
+          jar=next(p for p in pathlib.Path('build/libs').glob('*.jar') if not p.name.endswith('-sources.jar'))
+          with zipfile.ZipFile(jar) as z:
+              names=set(z.namelist())
+              for m in catalog['materials']:
+                  for s in catalog['shapes']:
+                      n=m['id']+'_'+s['id']
+                      for p in [f'assets/architectura/blockstates/{n}.json',f'assets/architectura/models/block/{n}.json',f'assets/architectura/models/item/{n}.json',f'data/architectura/recipe/{n}.json',f'data/architectura/loot_table/blocks/{n}.json']:
+                          assert p in names, p
+                          json.loads(z.read(p))
+              assert 'fabric.mod.json' in names
+          print('Verified',jar)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARCHITECTURA-0.1.0-fabric-1.21.1
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
