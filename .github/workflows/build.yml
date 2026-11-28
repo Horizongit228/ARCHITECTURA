@@ -37,12 +37,17 @@ jobs:
                       for p in [f'assets/architectura/blockstates/{n}.json',f'assets/architectura/models/block/{n}.json',f'assets/architectura/models/item/{n}.json',f'data/architectura/recipe/{n}.json',f'data/architectura/loot_table/blocks/{n}.json']:
                           assert p in names, p
                           json.loads(z.read(p))
+                      states=json.loads(z.read(f'assets/architectura/blockstates/{n}.json'))['variants']
+                      assert len(states)==(64 if s.get('connectionWidth') else 4), n
+                      for variant in states.values():
+                          model=variant['model'].split(':',1)[1]
+                          assert f'assets/architectura/models/{model}.json' in names, model
               assert 'fabric.mod.json' in names
           print('Verified',jar)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.1.0-fabric-1.21.1
+          name: ARCHITECTURA-0.2.0-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

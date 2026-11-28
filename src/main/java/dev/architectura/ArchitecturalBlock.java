@@ -16,7 +16,7 @@ import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import java.util.EnumMap;
 
-public final class ArchitecturalBlock extends Block {
+public class ArchitecturalBlock extends Block {
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     private final String material, shapeId;
     private final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);

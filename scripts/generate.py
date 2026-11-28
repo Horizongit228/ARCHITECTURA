@@ -25,13 +25,40 @@ faces={d:{"texture":"#all"} for d in ("north","south","west","east","up","down")
 for s in catalog["shapes"]:
     for b in s["boxes"]:
         assert len(b)==6 and all(0<=b[i]<b[i+3]<=16 for i in range(3)), (s,b)
+DIRECTIONS = ("north", "east", "south", "west")
+def wall_boxes(width, height, mask, facing):
+    a,b=8-width//2,8+width//2
+    if mask==0:
+        return [[a,0,0,b,height,16]] if facing in ("east","west") else [[0,0,a,16,height,b]]
+    center=[[a,0,a,b,height,b]]
+    arms=[[a,0,0,b,height,a],[b,0,a,16,height,b],[a,0,b,b,height,16],[0,0,a,a,height,b]]
+    return center+[arm for i,arm in enumerate(arms) if mask & (1<<i)]
+def model_data(material, boxes):
+    tex="minecraft:block/"+material["texture"]
+    return {"parent":"minecraft:block/block","textures":{"all":tex,"particle":tex},"elements":[{"from":b[:3],"to":b[3:],"faces":faces} for b in boxes]}
 for m in catalog["materials"]:
     for s in catalog["shapes"]:
         n=m["id"]+"_"+s["id"]
         rid="architectura:"+n
         model="architectura:block/"+n
-        write("assets/architectura/blockstates/"+n+".json",{"variants":{"facing="+f:{"model":model,"y":r} if r else {"model":model} for f,r in (("north",0),("east",90),("south",180),("west",270))}})
-        write("assets/architectura/models/block/"+n+".json",{"parent":"minecraft:block/block","textures":{"all":"minecraft:block/"+m["texture"],"particle":"minecraft:block/"+m["texture"]},"elements":[{"from":b[:3],"to":b[3:],"faces":faces} for b in s["boxes"]]})
+        if s.get("connectionWidth"):
+            w,h=s["connectionWidth"],s["connectionHeight"]
+            assert w in (2,4,6,8) and 0<h<=16
+            variants={}
+            write("assets/architectura/models/block/"+n+".json",model_data(m,wall_boxes(w,h,0,"north")))
+            write("assets/architectura/models/block/"+n+"_ns.json",model_data(m,wall_boxes(w,h,0,"east")))
+            for mask in range(1,16):
+                write("assets/architectura/models/block/"+n+"_join_"+str(mask)+".json",model_data(m,wall_boxes(w,h,mask,"north")))
+            for facing in DIRECTIONS:
+                for mask in range(16):
+                    key="facing="+facing+","+",".join(d+"="+str(bool(mask & (1<<i))).lower() for i,d in enumerate(DIRECTIONS))
+                    target=model+("_join_"+str(mask) if mask else "_ns" if facing in ("east","west") else "")
+                    variants[key]={"model":target}
+            assert len(variants)==64
+        else:
+            variants={"facing="+f:{"model":model,"y":r} if r else {"model":model} for f,r in (("north",0),("east",90),("south",180),("west",270))}
+            write("assets/architectura/models/block/"+n+".json",model_data(m,s["boxes"]))
+        write("assets/architectura/blockstates/"+n+".json",{"variants":variants})
         write("assets/architectura/models/item/"+n+".json",{"parent":model})
         write("data/architectura/recipe/"+n+".json",{"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:"+m["id"]},"result":{"id":rid,"count":1}})
         write("data/architectura/loot_table/blocks/"+n+".json",{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":rid}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]})

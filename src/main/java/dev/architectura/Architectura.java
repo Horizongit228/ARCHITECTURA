@@ -24,7 +24,7 @@ public final class Architectura implements ModInitializer {
     public static final Map<String, ArchitecturalBlock> BLOCKS = new LinkedHashMap<>();
     public static Item HAMMER, BRUSH;
     public record Material(String id, String en, String ru, String texture, boolean wood) {}
-    public record Shape(String id, String en, String ru, int[][] boxes) {}
+    public record Shape(String id, String en, String ru, int[][] boxes, int connectionWidth, int connectionHeight) {}
     public record Catalog(Material[] materials, Shape[] shapes) {}
 
     public static Identifier id(String path) { return Identifier.of(ID, path); }
@@ -40,8 +40,10 @@ public final class Architectura implements ModInitializer {
             Block base = Registries.BLOCK.get(Identifier.ofVanilla(material.id()));
             for (Shape shape : catalog.shapes()) {
                 String name = key(material.id(), shape.id());
-                ArchitecturalBlock block = new ArchitecturalBlock(material.id(), shape,
-                        AbstractBlock.Settings.copy(base).nonOpaque());
+                var settings = AbstractBlock.Settings.copy(base).nonOpaque();
+                ArchitecturalBlock block = shape.connectionWidth() > 0
+                        ? new ConnectedWallBlock(material.id(), shape, settings)
+                        : new ArchitecturalBlock(material.id(), shape, settings);
                 Registry.register(Registries.BLOCK, id(name), block);
                 Registry.register(Registries.ITEM, id(name), new BlockItem(block, new Item.Settings()));
                 BLOCKS.put(name, block);
@@ -59,7 +61,7 @@ public final class Architectura implements ModInitializer {
                 .entries((context, entries) -> {
                     for (ArchitecturalBlock block : BLOCKS.values()) {
                         boolean furniture = switch (block.shapeId()) {
-                            case "table", "bench", "shelf", "panel", "skirting", "lattice" -> true;
+                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter" -> true;
                             default -> false;
                         };
                         if (furniture == interior) entries.add(block);

@@ -37,6 +37,7 @@ public final class ArchitectTool extends Item {
         } else {
             next=old.rotate(player.isSneaking()?BlockRotation.COUNTERCLOCKWISE_90:BlockRotation.CLOCKWISE_90);
         }
+        if (next.getBlock() instanceof ConnectedWallBlock wall) next=wall.refresh(next,world,pos);
         if (!world.isClient && world.canPlace(next,pos,net.minecraft.block.ShapeContext.absent())) {
             world.setBlockState(pos,next,Block.NOTIFY_ALL);
         }
