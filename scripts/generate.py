@@ -42,8 +42,8 @@ for path,values in (("mineable/axe",tags["wood"]),("mineable/pickaxe",tags["ston
     if values:
         write("data/minecraft/tags/block/"+path+".json",{"replace":False,"values":values})
 for name,texture,pattern,key in [
-    ("architect_hammer","iron_pickaxe",["II ","IS "," S "],{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:stick"}}),
-    ("material_brush","brush",[" F "," C "," S "],{"F":{"item":"minecraft:feather"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"}})]:
+    ("architect_hammer","iron_pickaxe",["III"," IS"," S "],{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:stick"}}),
+    ("material_brush","brush",[" F ","ICI"," S "],{"F":{"item":"minecraft:feather"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"},"I":{"item":"minecraft:iron_ingot"}})]:
     write("assets/architectura/models/item/"+name+".json",{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/"+texture}})
     write("data/architectura/recipe/"+name+".json",{"type":"minecraft:crafting_shaped","pattern":pattern,"key":key,"result":{"id":"architectura:"+name,"count":1}})
 write("assets/architectura/lang/en_us.json",en)
