@@ -26,7 +26,7 @@ jobs:
       - name: Constructor mesh and collision tests
         run: |
           mkdir -p /tmp/architectura-tests
-          javac -d /tmp/architectura-tests src/main/java/dev/architectura/GridGeometry.java scripts/GridGeometryTest.java src/main/java/dev/architectura/DiagonalLinks.java scripts/DiagonalLinksTest.java src/main/java/dev/architectura/AlignmentMath.java scripts/AlignmentMathTest.java src/main/java/dev/architectura/UniversalGeometry.java scripts/UniversalGeometryTest.java src/main/java/dev/architectura/SmoothGeometry.java
+          javac -d /tmp/architectura-tests src/main/java/dev/architectura/GridGeometry.java scripts/GridGeometryTest.java src/main/java/dev/architectura/DiagonalLinks.java scripts/DiagonalLinksTest.java src/main/java/dev/architectura/AlignmentMath.java scripts/AlignmentMathTest.java src/main/java/dev/architectura/UniversalGeometry.java scripts/UniversalGeometryTest.java src/main/java/dev/architectura/SmoothGeometry.java src/main/java/dev/architectura/SmoothJunctions.java
           java -cp /tmp/architectura-tests GridGeometryTest
           java -cp /tmp/architectura-tests DiagonalLinksTest
           java -cp /tmp/architectura-tests AlignmentMathTest
@@ -93,7 +93,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.8.0-fabric-1.21.1
+          name: ARCHITECTURA-0.8.1-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

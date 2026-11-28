@@ -24,7 +24,18 @@ public final class ConstructorEntity extends BlockEntity {
     private boolean painted,paid;
     private List<GridGeometry.Face> glassFaces=List.of();
     private List<SmoothGeometry.Face> smoothFaces=List.of();
-    public List<SmoothGeometry.Face> smoothFaces(){return smoothFaces;}
+    private long smoothTick=Long.MIN_VALUE;
+    private List<UniversalGeometry.Neighbor> smoothNeighbors=List.of();
+    public List<SmoothGeometry.Face> smoothFaces(){
+        if(!isFrame()||spec==null||world==null)return smoothFaces;
+        if(smoothTick!=world.getTime()){
+            smoothTick=world.getTime();var neighbors=UniversalLinks.neighbors(world,pos);
+            if(!neighbors.equals(smoothNeighbors)){
+                smoothNeighbors=neighbors;smoothFaces=SmoothGeometry.mesh(spec,new UniversalGeometry.Mesh(grid,glass),neighbors);
+            }
+        }
+        return smoothFaces;
+    }
     private Identifier material=Identifier.ofVanilla("stone");
     private VoxelShape shape=VoxelShapes.fullCube();
     private List<GridGeometry.Face> faces=GridGeometry.faces(grid);
@@ -58,7 +69,7 @@ public final class ConstructorEntity extends BlockEntity {
         for(var b:GridGeometry.boxes(grid))out=VoxelShapes.union(out,VoxelShapes.cuboid(b.x()/16.0,b.y()/16.0,b.z()/16.0,b.X()/16.0,b.Y()/16.0,b.Z()/16.0));
         return out.simplify();
     }
-    private void rebuild(){shape=collision(grid());faces=GridGeometry.faces(grid);glassFaces=GridGeometry.faces(glass);smoothFaces=isFrame()?SmoothGeometry.mesh(spec,new UniversalGeometry.Mesh(grid,glass)):List.of();}
+    private void rebuild(){smoothTick=Long.MIN_VALUE;smoothNeighbors=List.of();shape=collision(grid());faces=GridGeometry.faces(grid);glassFaces=GridGeometry.faces(glass);smoothFaces=isFrame()?SmoothGeometry.mesh(spec,new UniversalGeometry.Mesh(grid,glass)):List.of();}
     private void sync(){
         markDirty();
         if(world instanceof ServerWorld server){

@@ -94,24 +94,5 @@ public final class Architectura implements ModInitializer {
         // Keep old item IDs inert for save compatibility. No use behavior, recipes or creative entries.
         for(String legacy:new String[]{"precision_chisel","micro_chisel","positioner","scaler","architect_hammer","material_brush"})
             Registry.register(Registries.ITEM,id(legacy),new Item(new Item.Settings().maxCount(1)));
-        registerGroup("structures", "stone_column", false);
-        registerGroup("interiors", "oak_planks_table", true);
-    }
-    private static void registerGroup(String name, String icon, boolean interior) {
-        ItemGroup group = FabricItemGroup.builder()
-                .displayName(Text.translatable("itemGroup.architectura." + name))
-                .icon(() -> new ItemStack(BLOCKS.get(icon)))
-                .entries((context, entries) -> {
-                    for (ArchitecturalBlock block : BLOCKS.values()) {
-                        if (LEGACY_SHAPES.contains(block.shapeId())) continue;
-                        boolean furniture = switch (block.shapeId()) {
-                            case "table", "bench", "shelf", "wall_cladding", "skirting", "lattice", "chair", "cabinet", "shutter", "planter", "counter", "seat", "side_table", "bookcase_frame", "lectern_stand", "display_plinth", "planter_trough", "console_table", "display_shelf", "garden_basin" -> true;
-                            default -> false;
-                        };
-                        if (furniture == interior) entries.add(block);
-                    }
-
-                }).build();
-        Registry.register(Registries.ITEM_GROUP, id(name), group);
     }
 }

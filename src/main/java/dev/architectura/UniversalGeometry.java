@@ -202,6 +202,18 @@ public final class UniversalGeometry {
         }
         return GridGeometry.valid(out)?new Mesh(out,new long[64]):base(s);
     }
+    public record SmoothPort(double x,double z,double width){}
+    public static List<SmoothPort> smoothPorts(Spec s,List<Neighbor> neighbors){
+        if(s.align!=0||!(s.kind==WALL||s.kind==BORDER||s.kind==BEAM)||s.width>8||s.width%2!=0)return List.of();
+        var links=neighbors.stream().filter(n->connects(s,n)).toList();
+        if(links.isEmpty()||links.stream().anyMatch(n->n.fixed!=null||n.spec.align!=0||n.spec.height!=s.height||n.spec.width>8||n.spec.width%2!=0||n.spec.kind!=s.kind))return List.of();
+        double[] c=center(s);
+        if(Math.abs(c[0]-8)>1e-8||Math.abs(c[1]-8)>1e-8)return List.of();
+        List<Port> ports=new ArrayList<>();
+        for(var n:links)ports.add(port(s,n,c));
+        if(ports.size()==1){var extra=tail(s,c,ports.get(0));if(extra!=null)ports.add(extra);}
+        return ports.stream().map(p->new SmoothPort(p.x/16,p.z/16,p.width/16)).toList();
+    }
     private static boolean cardinalFace(Port p,int x,int z){
         if(Math.abs(p.dx)+Math.abs(p.dz)!=1)return false;
         return p.dx>0?x==15:p.dx<0?x==0:p.dz>0?z==15:z==0;

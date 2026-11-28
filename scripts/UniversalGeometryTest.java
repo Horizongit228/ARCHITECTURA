@@ -80,6 +80,15 @@ public class UniversalGeometryTest {
         }
         var round=s(3,0,0,10,16);
         check(dev.architectura.SmoothGeometry.mesh(round,UniversalGeometry.base(round)).size()==34,"32-sided column");
+        var d1=s(0,1,0,4,16);var d2=s(0,3,0,4,16);
+        var cornerLinks=List.of(new UniversalGeometry.Neighbor(-1,0,-1,d1),new UniversalGeometry.Neighbor(1,0,-1,d2));
+        var cornerMesh=UniversalGeometry.build(d1,cornerLinks);
+        var smoothCorner=dev.architectura.SmoothGeometry.mesh(d1,cornerMesh,cornerLinks);
+        check(!smoothCorner.isEmpty(),"diagonal corner smooth");
+        check(smoothCorner.stream().anyMatch(face->Math.abs(face.normal().x())>.1&&Math.abs(face.normal().z())>.1),"diagonal corner angled faces");
+        for(var face:smoothCorner)for(var v:face.points())check(v.x()>=0&&v.x()<=1&&v.z()>=0&&v.z()<=1,"corner bounds");
+        var mixed=List.of(new UniversalGeometry.Neighbor(-1,0,0,a),new UniversalGeometry.Neighbor(1,0,1,d1));
+        check(!dev.architectura.SmoothGeometry.mesh(d1,UniversalGeometry.build(d1,mixed),mixed).isEmpty(),"straight to diagonal smooth");
         System.out.println("Smooth polygon geometry tests passed");
         System.out.println("Advanced seam, gutter, vertical column and topology tests passed");
         System.out.println("Universal parametric geometry tests passed");

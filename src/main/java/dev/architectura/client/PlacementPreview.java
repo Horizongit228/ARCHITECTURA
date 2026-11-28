@@ -149,7 +149,7 @@ final class PlacementPreview {
         var key=new PreviewKey(client.world,pos,spec,client.world.getTime());
         if(!key.equals(lastKey)){
             lastKey=key;cachedPlan=UniversalPlacement.calculate(client.world,pos,spec);
-            cachedSmooth=dev.architectura.SmoothGeometry.mesh(spec,cachedPlan.mesh());
+            cachedSmooth=dev.architectura.SmoothGeometry.mesh(spec,cachedPlan.mesh(),UniversalLinks.neighbors(client.world,pos));
             cachedSolidFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().solid());
             cachedGlassFaces=dev.architectura.GridGeometry.faces(cachedPlan.mesh().glass());
         }

@@ -1,6 +1,11 @@
-# ARCHITECTURA 0.8.0 — Frame Architecture
+# ARCHITECTURA 0.8.1 — Surface & Junction Fix
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.8.1 — Surface & Junction Fix
+- Only the frames creative tab is registered; old block IDs and recipes remain for saved worlds.
+- Smooth polygon union for centered equal-height wall, border and beam junctions with supported even widths up to 8/16. Handles diagonal corners and mixed straight/diagonal connections; top/bottom are tessellated and exterior sides follow the polygon boundary. Preview uses the same neighbor-aware geometry. Other profiles and collision remain voxel based.
+- Material rendering retains directional baked-quad sprite layers and per-layer biome tint, including grass-side overlays. This projects sprites, not arbitrary source quad geometry/UV transforms. In-game verification still required.
 
 ## 0.8.0 — Frame Architecture
 - Tablet retired, no active item, screen or networking; old item ID retained inert. 35 independent frame items in a new primary creative group, with an original wooden lattice texture before material is applied. Existing architecture blocks and recipes remain in two archive groups and saved worlds.

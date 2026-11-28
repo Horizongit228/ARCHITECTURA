@@ -49,6 +49,14 @@ public final class SmoothGeometry {
         for(int i=0;i<a.size();i++){int j=(i+1)%a.size();face(out,List.of(a.get(i),a.get(j),b.get(j),b.get(i)),center);}
         return List.copyOf(out);
     }
+    public static List<Face> mesh(UniversalGeometry.Spec s,UniversalGeometry.Mesh mesh,List<UniversalGeometry.Neighbor> neighbors){
+        if(s==null)return List.of();
+        var base=mesh(s,mesh);
+        if(!base.isEmpty())return base;
+        var ports=UniversalGeometry.smoothPorts(s,neighbors);
+        if(ports.isEmpty()||!Arrays.equals(mesh.solid(),UniversalGeometry.build(s,neighbors).solid()))return List.of();
+        return SmoothJunctions.mesh(s,ports);
+    }
     public static List<Face> mesh(UniversalGeometry.Spec s,UniversalGeometry.Mesh mesh){
         if(s==null||s.align()!=0||GridGeometry.count(mesh.glass())!=0)return List.of();
         boolean diag=s.angle()%2==1&&(s.kind()==UniversalGeometry.WALL||s.kind()==UniversalGeometry.BORDER||s.kind()==UniversalGeometry.BEAM);
