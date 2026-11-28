@@ -20,7 +20,7 @@ for sid in ("diagonal_wall","diagonal_panel"):
     assert (0,0,15) in cells and (15,0,0) in cells
     assert occupied(g["1"])==occupied(g["4"])==occupied(g["5"])
     assert occupied(g["2"])==occupied(g["8"])==occupied(g["10"])
-for sid in ("railing","lattice","window_frame","cross_window"):
+for sid in ("railing","lattice"):
     g=variants_for(shapes[sid])
     for mask in (3,6,9,12,7,11,13,14,15):
         cells=occupied(g[str(mask)])
@@ -41,3 +41,22 @@ for sid in ("railing","double_railing","beam","beam_thick","diagonal_beam","diag
         cells=occupied(variants[k])
         assert any(x==0 for x,y,z in cells) and any(x==15 for x,y,z in cells)
 print("Spatial join regression tests passed")
+
+from join_geometry import window_frame_boxes, window_glass_boxes
+for sid in ("window_frame","cross_window","window_tall","window_triple"):
+    s=shapes[sid]
+    for mask in range(16):
+        frame=occupied(window_frame_boxes(s,mask,True))
+        glass=occupied(window_glass_boxes(s,mask,True))
+        assert not frame&glass
+        assert {(x,y) for x,y,z in frame|glass}=={(x,y) for x in range(16) for y in range(16)}
+        for bit,point in ((1,(0,8,8)),(2,(15,8,8)),(4,(8,0,8)),(8,(8,15,8))):
+            assert (point in frame)==(not bool(mask&(1<<bit)))
+    assert not window_frame_boxes(s,15,True)
+    assert window_frame_boxes(s,0,False)==s["boxes"]
+import math
+for sid in ("slope_45","slope_reverse","slope_22","slope_22_reverse"):
+    e=shapes[sid]["smooth"]
+    length=e["to"][2]-e["from"][2]
+    assert abs(length*math.cos(math.radians(e["rotation"]["angle"]))-16)<1e-7
+print("Glazing and slope geometry regression checks passed")

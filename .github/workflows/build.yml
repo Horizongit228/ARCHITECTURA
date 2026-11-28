@@ -33,34 +33,45 @@ jobs:
           jar=next(p for p in pathlib.Path('build/libs').glob('*.jar') if not p.name.endswith('-sources.jar'))
           with zipfile.ZipFile(jar) as z:
               names=set(z.namelist())
+              def resolve_model(path):
+                  data=json.loads(z.read(path))
+                  parent=data.get('parent','')
+                  if parent.startswith('architectura:block/shared/'):
+                      inherited=resolve_model('assets/architectura/models/'+parent.split(':',1)[1]+'.json')
+                      return {**inherited,**data}
+                  return data
               for m in catalog['materials']:
                   for s in catalog['shapes']:
                       n=m['id']+'_'+s['id']
                       for p in [f'assets/architectura/blockstates/{n}.json',f'assets/architectura/models/block/{n}.json',f'assets/architectura/models/item/{n}.json',f'data/architectura/recipe/{n}.json',f'data/architectura/loot_table/blocks/{n}.json']:
+                          if s.get('legacy') and '/recipe/' in p:
+                              assert p not in names, p
+                              continue
                           assert p in names, p
                           json.loads(z.read(p))
                       states=json.loads(z.read(f'assets/architectura/blockstates/{n}.json'))['variants']
-                      assert len(states)==(152 if s.get('joinProfile')=='spatial' else 20 if s.get('joinProfile')=='roof' else 64 if s.get('connectionWidth') or s.get('joinProfile') else 4), n
+                      assert len(states)==(68 if s.get('joinProfile')=='window' else 152 if s.get('joinProfile')=='spatial' else 20 if s.get('joinProfile')=='roof' else 64 if s.get('connectionWidth') or s.get('joinProfile') else 4), n
                       for variant in states.values():
                           model=variant['model'].split(':',1)[1]
                           assert f'assets/architectura/models/{model}.json' in names, model
                       if s.get('joinProfile') in ('spatial','roof') or s['id'].startswith(('diagonal_','slope_')):
                           for model in {v['model'].split(':',1)[1] for v in states.values()}:
-                              mesh=json.loads(z.read(f'assets/architectura/models/{model}.json'))
+                              mesh=resolve_model(f'assets/architectura/models/{model}.json')
                               assert mesh.get('ambientocclusion') is False, model
                               assert all(e.get('shade') is False for e in mesh['elements']), model
                               assert all('cullface' not in face for e in mesh['elements'] for face in e['faces'].values()), model
                       if 'smooth' in s:
-                          data=json.loads(z.read(f'assets/architectura/models/block/{n}.json'))
+                          data=resolve_model(f'assets/architectura/models/block/{n}.json')
                           assert data['elements'][0]['rotation']==s['smooth']['rotation'], n
-                          assert all(0<=u<=16 for face in data['elements'][0]['faces'].values() for u in face['uv']), n
-              for p in ['architectura_joins.json','dev/architectura/AdaptiveJoinBlock.class','dev/architectura/RoofJoinBlock.class','dev/architectura/TransformTool.class','assets/architectura/models/item/micro_chisel.json','assets/architectura/models/item/positioner.json','assets/architectura/models/item/scaler.json','dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
+                          assert all(0<=u<=16 for e in data['elements'] for face in e['faces'].values() for u in face['uv']), n
+              for p in ['dev/architectura/WindowJoinBlock.class','assets/architectura/textures/block/clear_glass.png','architectura_joins.json','dev/architectura/AdaptiveJoinBlock.class','dev/architectura/RoofJoinBlock.class','dev/architectura/TransformTool.class','assets/architectura/models/item/micro_chisel.json','assets/architectura/models/item/positioner.json','assets/architectura/models/item/scaler.json','dev/architectura/MultipartEntity.class','dev/architectura/client/MultipartRenderer.class','assets/architectura/models/item/precision_chisel.json','assets/architectura/blockstates/multipart_cell.json','fabric.mod.json']:
                   assert p in names, p
-          print('Verified',jar)
+          print('Verified',jar,'JAR bytes:',jar.stat().st_size)
+          print('Shared geometry files:',sum(p.startswith('assets/architectura/models/block/shared/') for p in names))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ARCHITECTURA-0.4.1-fabric-1.21.1
+          name: ARCHITECTURA-0.4.2-fabric-1.21.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

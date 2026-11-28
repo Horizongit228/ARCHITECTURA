@@ -33,6 +33,24 @@ def volume_boxes(cells):
         cells.difference_update((u,v,w) for u in range(x,X) for v in range(y,Y) for w in range(z,Z))
         yield [x,y,z,X,Y,Z]
 
+def window_frame_boxes(shape,mask,outline):
+    # Local bits: west, east, down, up. Frame always lies in the XY plane.
+    if not outline:
+        return shape["boxes"]
+    out=[]
+    for bit,box in enumerate(([0,0,6,2,16,10],[14,0,6,16,16,10],[0,0,6,16,2,10],[0,14,6,16,16,10])):
+        if not mask&(1<<bit):out.append(box)
+    return out
+
+def window_glass_boxes(shape,mask,outline):
+    frame=window_frame_boxes(shape,mask,outline)
+    covered={(x,y) for a,b,c,A,B,C in frame for x in range(a,A) for y in range(b,B)}
+    points={(x,y) for x in range(16) for y in range(16) if (x,y) not in covered}
+    return [[x,y,7,X,Y,9] for x,y,X,Y in rectangles(points)]
+
+def window_collision(shape,mask,outline):
+    return list(volume_boxes(occupied(window_frame_boxes(shape,mask,outline)+window_glass_boxes(shape,mask,outline))))
+
 def surface_elements(boxes):
     """Greedy exterior-face meshing. No hidden or coplanar duplicate quads."""
     cells=occupied(boxes)
@@ -48,14 +66,22 @@ def surface_elements(boxes):
     result=[]
     for (face,axis,plane),points in sorted(planes.items()):
         axes=[i for i in range(3) if i!=axis]
-        for a,b,A,B in rectangles(points):
+        if axis!=1:
+            y_index=axes.index(1)
+            bands={v[y_index]//16 for v in points}
+            groups=[{v for v in points if v[y_index]//16==band} for band in sorted(bands)]
+        else:groups=[points]
+        for a,b,A,B in (r for group in groups for r in rectangles(group)):
             lo=[0,0,0];hi=[0,0,0];lo[axis]=hi[axis]=plane
             lo[axes[0]]=a;lo[axes[1]]=b;hi[axes[0]]=A;hi[axes[1]]=B
             x,y,z=lo;X,Y,Z=hi
             uv={"down":[x,16-Z,X,16-z],"up":[x,z,X,Z],"north":[16-X,16-Y,16-x,16-y],
                 "south":[x,16-Y,X,16-y],"west":[z,16-Y,Z,16-y],"east":[16-Z,16-Y,16-z,16-y]}[face]
             face_data={"texture":"#all","uv":[max(0,min(16,v)) for v in uv]}
-            if axis!=1 and Y>16:face_data["uv"][1],face_data["uv"][3]=0,min(16,Y-y)
+            if axis!=1:
+                base_y=(y//16)*16
+                face_data["uv"][1]=16-(Y-base_y)
+                face_data["uv"][3]=16-(y-base_y)
             if (face in ("west","down","north") and plane==0) or (face in ("east","up","south") and plane==16):
                 face_data["cullface"]=face
             result.append({"from":lo,"to":hi,"faces":{face:face_data}})
@@ -274,6 +300,8 @@ def variants_for(shape):
     profile=shape.get("joinProfile")
     if profile=="roof":
         return {k:roof_boxes(shape,k) for k in ROOF_KINDS}
+    if profile=="window":
+        return {str(mode):window_collision(shape,mode&15,mode<16) for mode in range(32)}
     if profile=="spatial":
         return {str(mode):list(volume_boxes(occupied(spatial_boxes(shape,mode)))) for mode in range(SPATIAL_COUNT)}
     if profile in ("line","surface","diagonal"):

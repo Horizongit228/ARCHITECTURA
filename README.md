@@ -1,6 +1,14 @@
-# ARCHITECTURA 0.4.0
+# ARCHITECTURA 0.4.2
 
 Minecraft Java 1.21.1 / Fabric / Java 21.
+
+## 0.4.2
+- Shared vanilla model parents and compact generated JSON. Material variants reference the same geometry; all registered block identifiers and tools retained.
+- Four rectangular window styles contain clear glass, with coplanar horizontal/vertical joins. Shift-right-click with architect hammer switches between automatic outer outline and original individual frame/mullions. Standard window frame defaults to outline; cross/tall/triple default to original.
+- Smooth roof panels reach the horizontal cell edges; 45-degree matching panels can meet on one-block elevation transitions. 22.5-degree slopes cannot repeat one-block elevation changes exactly. Curved/complex joins remain approximated; visual verification is required.
+- Rotated model UVs use physical face dimensions with tiled long faces; extended rail faces split at tile boundaries. The texture pattern may restart at block boundaries.
+- Legacy arch keystone omitted from creative tabs and recipes, but kept registered for existing saves. Existing blocks and items remain loadable.
+- Back up worlds. No in-game testing performed.
 
 ## 0.4.0
 - New architectural catalog entries and materials.

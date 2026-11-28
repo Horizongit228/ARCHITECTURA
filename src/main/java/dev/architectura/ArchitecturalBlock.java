@@ -72,6 +72,15 @@ public class ArchitecturalBlock extends Block {
             BlockState clicked=world.getBlockState(pos.offset(side.getOpposite()));
             if (clicked.getBlock() instanceof ArchitecturalBlock other && acceptsContinuation(other)) return clicked.get(FACING);
         }
+        if (shapeId.startsWith("slope_")) {
+            for (Direction d : new Direction[]{fallback, fallback.getOpposite(), fallback.rotateYClockwise(), fallback.rotateYCounterclockwise()}) {
+                for (int dy : new int[]{-1,1}) {
+                    BlockState neighbor=world.getBlockState(pos.offset(d).add(0,dy,0));
+                    if(neighbor.getBlock() instanceof ArchitecturalBlock other && shapeId.equals(other.shapeId()) &&
+                       neighbor.get(FACING).getAxis()==d.getAxis())return neighbor.get(FACING);
+                }
+            }
+        }
         if (shapeId.startsWith("diagonal_")) {
             for (int dx : new int[]{-1,1}) for (int dz : new int[]{-1,1}) {
                 BlockState neighbor=world.getBlockState(pos.add(dx,0,dz));

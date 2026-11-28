@@ -1,16 +1,44 @@
 """Generate Minecraft 1.21.1 assets and data from the same catalog used by Java."""
-import json, sys, pathlib, shutil
-from join_geometry import variants_for, surface_elements, ROOF_KINDS, SPATIAL_COUNT
+import json, sys, pathlib, shutil, hashlib, struct, zlib, math
+from join_geometry import variants_for, surface_elements, ROOF_KINDS, SPATIAL_COUNT, window_frame_boxes, window_glass_boxes
 from functools import lru_cache
 root = pathlib.Path(sys.argv[1])
 catalog = json.loads(pathlib.Path("src/main/resources/architectura_catalog.json").read_text(encoding="utf-8"))
 if root.exists():
     shutil.rmtree(root)
 root.mkdir(parents=True)
+shared=set()
+def compact(data):
+    return json.dumps(data,ensure_ascii=False,separators=(",",":"),sort_keys=True)
 def write(path, data):
+    # Vanilla model inheritance: geometry and lighting are independent of
+    # material. Store each exact geometry once; child models bind textures.
+    if path.startswith("assets/architectura/models/block/") and "elements" in data and data["elements"] and "textures" in data:
+        template={k:v for k,v in data.items() if k!="textures"}
+        digest=hashlib.sha256(compact(template).encode("utf-8")).hexdigest()[:24]
+        if digest not in shared:
+            shared.add(digest)
+            write("assets/architectura/models/block/shared/"+digest+".json",template)
+        data={"parent":"architectura:block/shared/"+digest,"textures":data["textures"]}
     p=root/path
     p.parent.mkdir(parents=True,exist_ok=True)
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n",encoding="utf-8")
+    p.write_text(compact(data),encoding="utf-8")
+
+def glass_texture():
+    # Seamless clear glazing: no baked border on each block.
+    def chunk(name,data):
+        return struct.pack(">I",len(data))+name+data+struct.pack(">I",zlib.crc32(name+data)&0xffffffff)
+    rows=[]
+    for y in range(16):
+        row=bytearray([0])
+        for x in range(16):
+            mark=(x,y) in ((3,3),(4,2),(11,11),(12,10))
+            row.extend((185,221,233,255) if mark else (0,0,0,0))
+        rows.append(bytes(row))
+    p=root/"assets/architectura/textures/block/clear_glass.png"
+    p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",16,16,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
+glass_texture()
 
 en={"itemGroup.architectura.structures":"ARCHITECTURA | Structures","itemGroup.architectura.interiors":"ARCHITECTURA | Interiors",
 "item.architectura.architect_hammer":"Architect's Hammer","item.architectura.material_brush":"Material Brush",
@@ -43,14 +71,44 @@ def mesh(key):
 def model_data(material, boxes):
     tex="minecraft:block/"+material["texture"]
     return {"parent":"minecraft:block/block","textures":{"all":tex,"particle":tex},"elements":mesh(tuple(tuple(b) for b in boxes))}
+def rotated_elements(element):
+    # Tile in local model space at 16 texels per block unit. Split only
+    # along the long axis, suppress internal end caps, preserve rotation.
+    a=element["from"]; b=element["to"]
+    lengths=[b[i]-a[i] for i in range(3)]
+    axis=max(range(3),key=lambda i:lengths[i])
+    cuts=[a[axis]]
+    while cuts[-1]+16<b[axis]-1e-8:cuts.append(cuts[-1]+16)
+    cuts.append(b[axis])
+    result=[]
+    ends=(("west","east"),("down","up"),("north","south"))[axis]
+    for i in range(len(cuts)-1):
+        lo=list(a);hi=list(b);lo[axis]=cuts[i];hi[axis]=cuts[i+1]
+        x,y,z=[hi[j]-lo[j] for j in range(3)]
+        uv={"up":[0,0,x,z],"down":[0,0,x,z],"north":[0,0,x,y],"south":[0,0,x,y],"west":[0,0,z,y],"east":[0,0,z,y]}
+        face_data={d:{"texture":"#all","uv":[round(min(16,v),6) for v in uv[d]]} for d in faces}
+        if i:face_data.pop(ends[0],None)
+        if i<len(cuts)-2:face_data.pop(ends[1],None)
+        result.append({"from":lo,"to":hi,"rotation":element["rotation"],"shade":False,"faces":face_data})
+    return result
+
 def smooth_model(material,s):
     data=model_data(material,s["boxes"])
-    e=dict(s["smooth"])
-    # Full-face UVs are deliberately bounded to the texture sprite.
-    e["faces"]={d:{"texture":"#all","uv":[0,0,16,16]} for d in faces}
-    e["shade"]=False
     data["ambientocclusion"]=False
-    data["elements"]=[e]
+    data["elements"]=rotated_elements(s["smooth"])
+    return data
+
+def window_model(material,s,mode):
+    mask=mode&15; outline=mode<16
+    frame=window_frame_boxes(s,mask,outline)
+    glass=window_glass_boxes(s,mask,outline)
+    data={"parent":"minecraft:block/block","textures":{"all":"minecraft:block/"+material["texture"],"particle":"minecraft:block/"+material["texture"],"glass":"architectura:block/clear_glass"},"ambientocclusion":False,"elements":[]}
+    if frame:data["elements"].extend(surface_elements(frame))
+    if glass:
+        for element in surface_elements(glass):
+            # Only the pane's front/back faces: no opaque seam at joins.
+            pane={k:{**v,"texture":"#glass"} for k,v in element["faces"].items() if k in ("north","south")}
+            if pane:data["elements"].append({**element,"shade":False,"faces":pane})
     return data
 def partial_light(data):
     # Disable cube-based directional darkening on non-cubic meshes.
@@ -70,9 +128,8 @@ def spatial_model(material,s,mode,boxes):
         if family=="beam":y0,y1=6,10
         length=16*math.sqrt(2)
         data["ambientocclusion"]=False
-        data["elements"]=[{"from":[8-length/2,y0,8-width/2],"to":[8+length/2,y1,8+width/2],
-            "rotation":{"origin":[8,8,8],"axis":"y","angle":-45 if mode==35 else 45,"rescale":False},
-            "shade":False,"faces":{d:{"texture":"#all","uv":[0,0,16,16]} for d in faces}}]
+        data["elements"]=rotated_elements({"from":[8-length/2,y0,8-width/2],"to":[8+length/2,y1,8+width/2],
+            "rotation":{"origin":[8,8,8],"axis":"y","angle":-45 if mode==35 else 45,"rescale":False}})
     return partial_light(data)
 join_data={s["id"]:variants_for(s) for s in catalog["shapes"] if s.get("joinProfile")}
 write("architectura_joins.json",join_data)
@@ -95,6 +152,14 @@ for m in catalog["materials"]:
                     target=model+("_join_"+str(mask) if mask else "_ns" if facing in ("east","west") else "")
                     variants[key]={"model":target}
             assert len(variants)==64
+        elif s.get("joinProfile")=="window":
+            variants={}
+            default=0 if s["id"]=="window_frame" else 16
+            for mode in range(17):
+                suffix="" if mode==default else "_window_"+str(mode)
+                write("assets/architectura/models/block/"+n+suffix+".json",window_model(m,s,mode))
+                for turn,f in enumerate(DIRECTIONS):
+                    variants["facing="+f+",window="+str(mode)]={"model":model+suffix,**({"y":turn*90} if turn else {})}
         elif s.get("joinProfile"):
             profile=s["joinProfile"]
             variants={}
@@ -135,7 +200,7 @@ for m in catalog["materials"]:
             write("assets/architectura/models/block/"+n+".json",data)
         write("assets/architectura/blockstates/"+n+".json",{"variants":variants})
         write("assets/architectura/models/item/"+n+".json",{"parent":model})
-        write("data/architectura/recipe/"+n+".json",{"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:"+m["id"]},"result":{"id":rid,"count":1}})
+        if not s.get("legacy"):write("data/architectura/recipe/"+n+".json",{"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:"+m["id"]},"result":{"id":rid,"count":1}})
         write("data/architectura/loot_table/blocks/"+n+".json",{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":rid}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]})
         tags["wood" if m["wood"] else "stone"].append(rid)
         en["block.architectura."+n]=m["en"]+" "+s["en"]
@@ -167,4 +232,4 @@ en["message.architectura.transform"]="Position: %s, %s, %s | Size: %s/16"
 ru["message.architectura.transform"]="Положение: %s, %s, %s | Размер: %s/16"
 write("assets/architectura/lang/en_us.json",en)
 write("assets/architectura/lang/ru_ru.json",ru)
-print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks and associated resources")
+print(f"Generated {len(catalog['materials'])*len(catalog['shapes'])} architectural blocks using {len(shared)} shared meshes")
